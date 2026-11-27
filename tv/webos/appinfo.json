@@ -1,0 +1,14 @@
+{
+  "id": "net.firstlisten.djcarlos.tv",
+  "version": "1.0.0",
+  "vendor": "First Listen",
+  "type": "web",
+  "main": "index.html",
+  "title": "DJ Carlos Jiménez en Smart TV",
+  "appDescription": "Álbumes, canciones y videos oficiales",
+  "icon": "icon.png",
+  "largeIcon": "large-icon.png",
+  "iconColor": "#07101f",
+  "resolution": "1920x1080",
+  "requiredACG": []
+}

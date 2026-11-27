@@ -73,24 +73,43 @@ type ProviderProgressSample = {
   targetKey: string;
 };
 
+type YouTubePlaylistOptions = {
+  index?: number;
+  list: string;
+  listType?: "playlist";
+  startSeconds?: number;
+};
+
 type YouTubePlayer = {
+  cuePlaylist: (options: YouTubePlaylistOptions) => void;
+  cueVideoById: (videoId: string) => void;
   destroy: () => void;
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
   getVolume: () => number;
   isMuted: () => boolean;
-  loadPlaylist: (options: {
-    index?: number;
-    list: string;
-    listType?: "playlist";
-    startSeconds?: number;
-  }) => void;
+  loadPlaylist: (options: YouTubePlaylistOptions) => void;
   loadVideoById: (videoId: string) => void;
   pauseVideo: () => void;
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
 };
+
+function canStartYouTube(frame: HTMLIFrameElement | null, automatic: boolean) {
+  if (!frame?.isConnected || document.visibilityState !== "visible") return false;
+
+  const style = window.getComputedStyle(frame);
+  if (style.visibility !== "visible" || Number(style.opacity) === 0) return false;
+
+  const { left, right, top, bottom, width, height } = frame.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const visibleWidth = Math.max(0, Math.min(right, viewportWidth) - Math.max(0, left));
+  const visibleHeight = Math.max(0, Math.min(bottom, viewportHeight) - Math.max(0, top));
+  const minimumArea = automatic ? (width * height) / 2 : 0;
+  return visibleWidth * visibleHeight > minimumArea;
+}
 
 type YouTubePlayerEvent = {
   data: number;
@@ -370,6 +389,7 @@ export function ProviderPlayer({
   autoPlay = false,
   controlChannel,
   preserveAutoPlayOnProviderPause = false,
+  requireVisibleYouTubePlayback = false,
   skipExternalRedirectWarning = false,
   onExternalRedirectPreferenceChange,
 }: {
@@ -387,6 +407,7 @@ export function ProviderPlayer({
   autoPlay?: boolean;
   controlChannel?: string;
   preserveAutoPlayOnProviderPause?: boolean;
+  requireVisibleYouTubePlayback?: boolean;
   skipExternalRedirectWarning?: boolean;
   onExternalRedirectPreferenceChange?: (disabled: boolean) => void;
 }) {
@@ -400,13 +421,15 @@ export function ProviderPlayer({
   const soundCloudWidgetRef = useRef<SoundCloudWidget | null>(null);
   const [clientOrigin, setClientOrigin] = useState<string | null>(null);
   const [playerMountedAt, setPlayerMountedAt] = useState<string | null>(null);
+  const embedAutoplay = autoPlay &&
+    (!requireVisibleYouTubePlayback || (platform !== "YouTube" && platform !== "YouTube Music"));
   const embedResult = useMemo(() => {
     if (!clientOrigin) return { embed: null, generatedAt: null };
     return {
-      embed: getProviderEmbed(link, platform, clientOrigin, autoPlay),
+      embed: getProviderEmbed(link, platform, clientOrigin, embedAutoplay),
       generatedAt: timestamp(),
     };
-  }, [autoPlay, clientOrigin, link, platform]);
+  }, [embedAutoplay, clientOrigin, link, platform]);
   const embed = embedResult.embed;
   const [loadedEmbedSrc, setLoadedEmbedSrc] = useState<string | null>(null);
   const [iframeLoadedAt, setIframeLoadedAt] = useState<string | null>(null);
@@ -546,6 +569,7 @@ export function ProviderPlayer({
           window.setTimeout(() => {
             if (
               manualPauseRef.current ||
+              (requireVisibleYouTubePlayback && !canStartYouTube(iframeRef.current, true)) ||
               token !== autoplayRetryTokenRef.current ||
               latestYouTubeTargetRef.current !== targetKey ||
               youtubePlaybackTargetRef.current !== targetKey
@@ -591,7 +615,7 @@ export function ProviderPlayer({
         }, AUTOPLAY_FALLBACK_DELAY_MS),
       ];
     },
-    [clearAutoplayRetryTimers],
+    [clearAutoplayRetryTimers, requireVisibleYouTubePlayback],
   );
 
   useEffect(
@@ -997,14 +1021,15 @@ export function ProviderPlayer({
     status,
   ]);
 
-  const requestPlayback = useCallback(() => {
+  const requestPlayback = useCallback((trusted = false) => {
     manualPauseRef.current = false;
     setShowAutoplayFallback(false);
     lastInteractionAtRef.current = Date.now();
     try {
       if (youtubePlayerRef.current) {
         const state = mapYouTubeState(youtubePlayerRef.current.getPlayerState());
-        if (state !== "playing") {
+        if (state !== "playing" &&
+            (!requireVisibleYouTubePlayback || canStartYouTube(iframeRef.current, !trusted))) {
           if (state === "completed") {
             youtubePlayerRef.current.seekTo(0, true);
           }
@@ -1020,11 +1045,11 @@ export function ProviderPlayer({
     } catch (error) {
       console.info("[First Listen player] Playback request was deferred", error);
     }
-  }, [scheduleYouTubeAutoplayRetries]);
+  }, [requireVisibleYouTubePlayback, scheduleYouTubeAutoplayRetries]);
 
   const requestTrustedPlayback = useCallback(() => {
     lastTrustedPlayCommandAtRef.current = Date.now();
-    requestPlayback();
+    requestPlayback(true);
   }, [requestPlayback]);
 
   const seekPlayback = useCallback(
@@ -1037,7 +1062,9 @@ export function ProviderPlayer({
         if (youtubePlayerRef.current) {
           youtubePlayerRef.current.seekTo(safeSeconds, true);
           if (shouldAutoPlay) {
-            youtubePlayerRef.current.playVideo();
+            if (!requireVisibleYouTubePlayback || canStartYouTube(iframeRef.current, true)) {
+              youtubePlayerRef.current.playVideo();
+            }
             scheduleYouTubeAutoplayRetries(
               youtubePlayerRef.current,
               latestYouTubeTargetRef.current,
@@ -1053,7 +1080,7 @@ export function ProviderPlayer({
         console.info("[First Listen player] Seek request was deferred", error);
       }
     },
-    [scheduleYouTubeAutoplayRetries],
+    [requireVisibleYouTubePlayback, scheduleYouTubeAutoplayRetries],
   );
 
   useEffect(() => {
@@ -1090,6 +1117,41 @@ export function ProviderPlayer({
     emitTelemetry,
     externalContent,
   ]);
+
+  useEffect(() => {
+    if (!requireVisibleYouTubePlayback || !youtubeTelemetryActive) return;
+
+    const pauseWhenBackgrounded = () => {
+      if (document.visibilityState !== "visible") pausePlayback();
+    };
+    document.addEventListener("visibilitychange", pauseWhenBackgrounded);
+    window.addEventListener("pagehide", pausePlayback);
+    pauseWhenBackgrounded();
+    return () => {
+      document.removeEventListener("visibilitychange", pauseWhenBackgrounded);
+      window.removeEventListener("pagehide", pausePlayback);
+    };
+  }, [pausePlayback, requireVisibleYouTubePlayback, youtubeTelemetryActive]);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!requireVisibleYouTubePlayback || !youtubeTelemetryActive || !frame || status !== "ready" ||
+        typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry || entry.intersectionRatio > 0) return;
+      const player = youtubePlayerRef.current;
+      if (!player) return;
+      try {
+        const state = player.getPlayerState();
+        if (state === 1 || state === 3) pausePlayback();
+      } catch {
+        // The provider can disappear while its frame is being removed.
+      }
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [iframeSrc, pausePlayback, requireVisibleYouTubePlayback, status, youtubeTelemetryActive]);
 
   useEffect(() => {
     if (!controlChannel) return;
@@ -1441,7 +1503,14 @@ export function ProviderPlayer({
                 title: initialLog.title,
               });
             },
-            onStateChange: (event) => readYouTubeTelemetry(event.target),
+            onStateChange: (event) => {
+              if (requireVisibleYouTubePlayback && (event.data === 1 || event.data === 3) &&
+                  !canStartYouTube(iframeRef.current, false)) {
+                event.target.pauseVideo();
+                return;
+              }
+              readYouTubeTelemetry(event.target);
+            },
           },
         });
       })
@@ -1503,6 +1572,7 @@ export function ProviderPlayer({
     onLifecycleDebug,
     playerMountedAt,
     readYouTubeTelemetry,
+    requireVisibleYouTubePlayback,
     scheduleYouTubeAutoplayRetries,
     youtubeTelemetryActive,
   ]);
@@ -1549,15 +1619,20 @@ export function ProviderPlayer({
     emitTelemetry("loading", 0, 0, muted, volume, true);
 
     try {
+      const playNow = !requireVisibleYouTubePlayback ||
+        (autoPlay && !manualPauseRef.current && canStartYouTube(iframeRef.current, true));
       if (embed.youtubeVideoId) {
-        player.loadVideoById(embed.youtubeVideoId);
+        if (playNow) player.loadVideoById(embed.youtubeVideoId);
+        else player.cueVideoById(embed.youtubeVideoId);
       } else if (embed.youtubePlaylistId) {
-        player.loadPlaylist({
+        const playlist: YouTubePlaylistOptions = {
           index: 0,
           list: embed.youtubePlaylistId,
           listType: "playlist",
           startSeconds: 0,
-        });
+        };
+        if (playNow) player.loadPlaylist(playlist);
+        else player.cuePlaylist(playlist);
       }
 
       if (autoPlay) {
@@ -1585,6 +1660,7 @@ export function ProviderPlayer({
     emitTelemetry,
     muted,
     platform,
+    requireVisibleYouTubePlayback,
     scheduleYouTubeAutoplayRetries,
     status,
     title,
@@ -1949,12 +2025,12 @@ export function ProviderPlayer({
         </div>
       )}
 
-      {showAutoplayFallback && (
+      {showAutoplayFallback && (!requireVisibleYouTubePlayback || !youtubeTelemetryActive) && (
         <div className="provider-autoplay-fallback" role="status">
           <strong>
             {spanish ? "Toca para activar sonido" : "Tap to turn on sound"}
           </strong>
-          <button onClick={requestPlayback} type="button">
+          <button onClick={() => requestPlayback()} type="button">
             {spanish ? "Activar reproducción" : "Start playback"}
           </button>
         </div>

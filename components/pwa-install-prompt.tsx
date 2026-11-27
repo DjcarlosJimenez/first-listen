@@ -317,6 +317,7 @@ export function PwaInstallProvider({
   const dynamicArtistPage = Boolean(params?.artistSlug);
   const artistPreviewPage = pathname?.startsWith("/artist-template-preview") === true;
   const artistAdminPage = dynamicArtistPage && pathname?.toLowerCase().endsWith("/admin");
+  const artistTvPage = /^\/djcarlosjimenez\/tv\/?$/i.test(pathname ?? "");
   const [promptEvent, setPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [artistInstallBrand, setArtistInstallBrand] =
@@ -333,7 +334,7 @@ export function PwaInstallProvider({
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const updateVersionRef = useRef<string | null>(null);
   const updateReminderTimerRef = useRef<number | null>(null);
-  const artistPromptSuppressed = artistPreviewPage || artistAdminPage ||
+  const artistPromptSuppressed = artistPreviewPage || artistAdminPage || artistTvPage ||
     (dynamicArtistPage && !artistInstallBrand);
   // Installed artist apps need the same version notification as FirstListen.
   const updatePromptSuppressed = artistPreviewPage;

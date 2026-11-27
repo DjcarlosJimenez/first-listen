@@ -1,0 +1,79 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.9.1'
+    }
+}
+
+apply plugin: 'com.android.application'
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+def previewHost = providers.gradleProperty('tvPreviewHost').orElse('10.0.2.2').get()
+def previewOctets = previewHost.split(/[.]/, -1)
+if (!(previewHost ==~ /(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)[0-9.]+/) ||
+    previewOctets.size() != 4 ||
+    !previewOctets.every { it ==~ /(?:0|[1-9][0-9]{0,2})/ && it.toInteger() in 0..255 }) {
+    throw new GradleException('tvPreviewHost debe ser una dirección IPv4 privada.')
+}
+def previewPort = providers.gradleProperty('tvPreviewPort').orElse('3027').get()
+if (!(previewPort ==~ /[1-9][0-9]{0,4}/) || previewPort.toInteger() > 65535) {
+    throw new GradleException('tvPreviewPort debe ser un puerto TCP válido.')
+}
+def previewResources = layout.buildDirectory.dir('generated/tv-preview-res')
+def generatePreviewNetwork = tasks.register('generatePreviewNetwork') {
+    inputs.property('previewHost', previewHost)
+    outputs.dir(previewResources)
+    doLast {
+        def config = previewResources.get().file('xml/preview_network.xml').asFile
+        config.parentFile.mkdirs()
+        config.text = """<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>${previewHost}</domain>
+        <domain>127.0.0.1</domain>
+    </domain-config>
+</network-security-config>
+"""
+    }
+}
+
+android {
+    namespace 'net.firstlisten.tv'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'net.firstlisten.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 2
+        versionName '1.0-tv'
+        resValue 'string', 'tv_app_name', 'First Listen'
+        buildConfigField 'String', 'TV_URL', '"https://www.firstlisten.net/DJCarlosJimenez/tv?tvApp=1"'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.tv.preview'
+            versionNameSuffix '-preview'
+            resValue 'string', 'tv_app_name', 'DJ Carlos TV · Prueba'
+            buildConfigField 'String', 'TV_URL', "\"http://${previewHost}:${previewPort}/DJCarlosJimenez/tv?tvApp=1\""
+        }
+    }
+    sourceSets.debug.res.srcDir(previewResources)
+}
+
+tasks.matching { it.name == 'preDebugBuild' }.configureEach {
+    dependsOn(generatePreviewNetwork)
+}

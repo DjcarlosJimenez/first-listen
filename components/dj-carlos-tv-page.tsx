@@ -1,0 +1,642 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Disc3,
+  Film,
+  Home,
+  ListMusic,
+  Maximize2,
+  Minimize2,
+  Music2,
+  Pause,
+  Play,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Trophy,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
+import {
+  detectDjCarlosPlatform,
+  isPlayableDjCarlosLink,
+  type DjCarlosAlbum,
+  type DjCarlosCompilation,
+  type DjCarlosPageConfig,
+  type DjCarlosTrack,
+} from "@/lib/dj-carlos-page";
+import { dispatchWorkspaceV2PlaybackCommand } from "@/lib/workspace-v2";
+import styles from "@/app/DJCarlosJimenez/tv/tv.module.css";
+
+type TvView = "inicio" | "albumes" | "canciones" | "top-ten" | "videos" | "listas";
+
+type TvPlayable = {
+  id: string;
+  title: string;
+  subtitle: string;
+  coverUrl: string;
+  link: string;
+  kind: "audio" | "video";
+};
+
+type TvCard =
+  | ({ action: "play" } & TvPlayable)
+  | {
+      action: "album";
+      id: string;
+      title: string;
+      subtitle: string;
+      coverUrl: string;
+    }
+  | {
+      action: "compilation";
+      id: string;
+      title: string;
+      subtitle: string;
+      coverUrl: string;
+    };
+
+const CHANNEL = "dj-carlos-tv";
+
+const REMOTE_KEY_CODES: Record<number, string> = {
+  13: "Enter",
+  19: "MediaPause",
+  37: "ArrowLeft",
+  38: "ArrowUp",
+  39: "ArrowRight",
+  40: "ArrowDown",
+  412: "MediaRewind",
+  415: "MediaPlay",
+  417: "MediaFastForward",
+  461: "Back",
+  10009: "Back",
+  10252: "MediaPlayPause",
+};
+
+const NAV_ITEMS: Array<{ id: TvView; label: string; icon: typeof Home }> = [
+  { id: "inicio", label: "Inicio", icon: Home },
+  { id: "albumes", label: "Álbumes", icon: Disc3 },
+  { id: "canciones", label: "Canciones", icon: Music2 },
+  { id: "top-ten", label: "Top Ten", icon: Trophy },
+  { id: "videos", label: "Videos", icon: Film },
+  { id: "listas", label: "Listas", icon: ListMusic },
+];
+
+function playableFromTrack(track: DjCarlosTrack): TvPlayable {
+  return {
+    id: track.id,
+    title: track.title,
+    subtitle: track.subtitle || track.mood || "DJ Carlos Jimenez",
+    coverUrl: track.coverUrl,
+    link: track.link,
+    kind: track.section === "official-video" ? "video" : "audio",
+  };
+}
+
+function playableFromAlbum(album: DjCarlosAlbum): TvPlayable {
+  return {
+    id: `album-${album.id}`,
+    title: album.title,
+    subtitle: album.subtitle || album.mood || "Álbum",
+    coverUrl: album.coverUrl,
+    link: album.link,
+    kind: "audio",
+  };
+}
+
+function playableFromCompilation(compilation: DjCarlosCompilation, track: DjCarlosCompilation["tracks"][number]): TvPlayable {
+  return {
+    id: `compilation-${compilation.id}-${track.id}`,
+    title: track.title,
+    subtitle: compilation.title,
+    coverUrl: compilation.coverUrl,
+    link: track.link,
+    kind: "audio",
+  };
+}
+
+function closestDirectionalTarget(current: HTMLElement, candidates: HTMLElement[], key: string) {
+  const currentRect = current.getBoundingClientRect();
+  const currentX = currentRect.left + currentRect.width / 2;
+  const currentY = currentRect.top + currentRect.height / 2;
+
+  return candidates
+    .filter((candidate) => candidate !== current)
+    .map((candidate) => {
+      const rect = candidate.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const dx = x - currentX;
+      const dy = y - currentY;
+      const allowed =
+        (key === "ArrowRight" && dx > 8) ||
+        (key === "ArrowLeft" && dx < -8) ||
+        (key === "ArrowDown" && dy > 8) ||
+        (key === "ArrowUp" && dy < -8);
+      if (!allowed) return null;
+      const primary = key === "ArrowLeft" || key === "ArrowRight" ? Math.abs(dx) : Math.abs(dy);
+      const secondary = key === "ArrowLeft" || key === "ArrowRight" ? Math.abs(dy) : Math.abs(dx);
+      return { candidate, score: primary + secondary * 2.4 };
+    })
+    .filter((entry): entry is { candidate: HTMLElement; score: number } => Boolean(entry))
+    .sort((left, right) => left.score - right.score)[0]?.candidate;
+}
+
+type TvWindow = Window & { firstListenTvRemote?: (key: string) => boolean };
+
+export function DjCarlosTvPage({
+  config,
+  nativeApp = false,
+}: {
+  config: DjCarlosPageConfig;
+  nativeApp?: boolean;
+}) {
+  const [view, setView] = useState<TvView>("inicio");
+  const [selectedAlbumId, setSelectedAlbumId] = useState("");
+  const [selectedCompilationId, setSelectedCompilationId] = useState("");
+  const [queue, setQueue] = useState<TvPlayable[]>([]);
+  const [active, setActive] = useState<TvPlayable | null>(null);
+  const [started, setStarted] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const [continuous, setContinuous] = useState(true);
+  const [playerVersion, setPlayerVersion] = useState(0);
+  const [snapshot, setSnapshot] = useState<ProviderTelemetrySnapshot | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const playerFrameRef = useRef<HTMLDivElement>(null);
+  const homeButtonRef = useRef<HTMLButtonElement>(null);
+  const requestPlaybackRef = useRef<(() => void) | null>(null);
+  const lastAdvanceRef = useRef("");
+
+  const albumTracks = useMemo(
+    () => config.tracks.filter((track) => track.section === "album" && isPlayableDjCarlosLink(track.link)).map(playableFromTrack),
+    [config.tracks],
+  );
+  const topTen = useMemo(
+    () => config.tracks.filter((track) => track.section === "top-ten" && isPlayableDjCarlosLink(track.link)).map(playableFromTrack),
+    [config.tracks],
+  );
+  const videos = useMemo(
+    () => config.tracks.filter((track) => track.section === "official-video" && isPlayableDjCarlosLink(track.link)).map(playableFromTrack),
+    [config.tracks],
+  );
+
+  const primaryQueue = useMemo(() => {
+    const playback = config.primaryPlayback;
+    if (playback.mode === "top-ten") return topTen;
+    if (playback.mode === "custom") {
+      return playback.trackIds.map((id) => albumTracks.find((track) => track.id === id) ?? topTen.find((track) => track.id === id) ?? videos.find((track) => track.id === id)).filter((track): track is TvPlayable => Boolean(track));
+    }
+    if (playback.mode === "compilation") {
+      const compilation = config.compilations.find((item) => item.id === playback.sourceId);
+      if (compilation) return compilation.tracks.filter((track) => isPlayableDjCarlosLink(track.link)).map((track) => playableFromCompilation(compilation, track));
+    }
+    const album = config.albums.find((item) => item.id === playback.sourceId) ?? config.albums[0] ?? config.album;
+    const tracks = albumTracks.filter((track) => config.tracks.find((source) => source.id === track.id)?.albumId === album.id);
+    if (playback.mode === "album-selection" && playback.trackIds.length) {
+      const selected = playback.trackIds.map((id) => tracks.find((track) => track.id === id)).filter((track): track is TvPlayable => Boolean(track));
+      if (selected.length) return selected;
+    }
+    if (tracks.length) return tracks;
+    return isPlayableDjCarlosLink(album.link) ? [playableFromAlbum(album)] : topTen;
+  }, [albumTracks, config.album, config.albums, config.compilations, config.primaryPlayback, config.tracks, topTen, videos]);
+
+  useEffect(() => {
+    const initial = primaryQueue[0] ?? topTen[0] ?? albumTracks[0] ?? videos[0] ?? null;
+    if (!active && initial) {
+      setActive(initial);
+      setQueue(primaryQueue.length ? primaryQueue : [initial]);
+    }
+  }, [active, albumTracks, primaryQueue, topTen, videos]);
+
+  const selectedAlbum = config.albums.find((album) => album.id === selectedAlbumId);
+  const selectedCompilation = config.compilations.find((compilation) => compilation.id === selectedCompilationId);
+
+  const cards = useMemo<TvCard[]>(() => {
+    if (view === "inicio") return (primaryQueue.length ? primaryQueue : topTen).slice(0, 18).map((item) => ({ ...item, action: "play" }));
+    if (view === "canciones") return albumTracks.map((item) => ({ ...item, action: "play" }));
+    if (view === "top-ten") return topTen.map((item) => ({ ...item, action: "play" }));
+    if (view === "videos") return videos.map((item) => ({ ...item, action: "play" }));
+    if (view === "albumes") {
+      if (selectedAlbum) {
+        const tracks = albumTracks.filter((track) => config.tracks.find((source) => source.id === track.id)?.albumId === selectedAlbum.id);
+        if (tracks.length) return tracks.map((item) => ({ ...item, action: "play" }));
+        return isPlayableDjCarlosLink(selectedAlbum.link) ? [{ ...playableFromAlbum(selectedAlbum), action: "play" }] : [];
+      }
+      return config.albums.map((album) => ({ action: "album", id: album.id, title: album.title, subtitle: album.subtitle || album.mood, coverUrl: album.coverUrl }));
+    }
+    if (selectedCompilation) {
+      return selectedCompilation.tracks.filter((track) => isPlayableDjCarlosLink(track.link)).map((track) => ({ ...playableFromCompilation(selectedCompilation, track), action: "play" }));
+    }
+    return config.compilations.filter((item) => item.enabled).map((item) => ({ action: "compilation", id: item.id, title: item.title, subtitle: item.description || "Lista especial", coverUrl: item.coverUrl }));
+  }, [albumTracks, config.albums, config.compilations, config.tracks, primaryQueue, selectedAlbum, selectedCompilation, topTen, videos, view]);
+
+  const playableCards = useMemo(
+    () => cards.filter((card): card is TvCard & TvPlayable & { action: "play" } => card.action === "play"),
+    [cards],
+  );
+
+  const sectionTitle = selectedAlbum?.title ?? selectedCompilation?.title ?? ({
+    inicio: "Reproducción principal",
+    albumes: "Álbumes principales",
+    canciones: "Todas las canciones",
+    "top-ten": "Top Ten",
+    videos: "Videos oficiales",
+    listas: "Listas y compilaciones",
+  } as const)[view];
+
+  const sectionDescription = selectedAlbum
+    ? "Elige una canción del álbum."
+    : selectedCompilation
+      ? "Reproduce la lista completa sin escribir títulos."
+      : view === "inicio"
+        ? "Tu selección predeterminada, lista para reproducirse con el control remoto."
+        : "Usa las flechas del control y presiona OK para elegir.";
+
+  const focusFirstCard = useCallback(() => {
+    window.setTimeout(() => {
+      const firstCard = document.querySelector<HTMLElement>("[data-tv-card='true']");
+      firstCard?.focus({ preventScroll: false });
+    }, 40);
+  }, []);
+
+  const changeView = (nextView: TvView) => {
+    setView(nextView);
+    setSelectedAlbumId("");
+    setSelectedCompilationId("");
+    focusFirstCard();
+  };
+
+  const selectPlayable = (item: TvPlayable) => {
+    setQueue(playableCards.length ? playableCards : [item]);
+    setActive(item);
+    setStarted(true);
+    setAutoPlay(true);
+    setSnapshot(null);
+    setPlayerVersion((version) => version + 1);
+  };
+
+  const chooseCard = (card: TvCard) => {
+    if (card.action === "play") {
+      selectPlayable(card);
+      playerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.requestAnimationFrame(() => {
+        playerFrameRef.current?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (card.action === "album") {
+      setSelectedAlbumId(card.id);
+    } else {
+      setSelectedCompilationId(card.id);
+    }
+    focusFirstCard();
+  };
+
+  const jump = useCallback((direction: -1 | 1) => {
+    if (!active || !queue.length) return;
+    const currentIndex = queue.findIndex((item) => item.id === active.id);
+    const next = queue[(Math.max(currentIndex, 0) + direction + queue.length) % queue.length];
+    if (!next) return;
+    setActive(next);
+    setStarted(true);
+    setAutoPlay(true);
+    setSnapshot(null);
+    setPlayerVersion((version) => version + 1);
+  }, [active, queue]);
+
+  useEffect(() => {
+    if (!autoPlay || !continuous || snapshot?.playbackState !== "completed" || !active || queue.length < 2) return;
+    const key = `${active.id}:${playerVersion}`;
+    if (lastAdvanceRef.current === key) return;
+    lastAdvanceRef.current = key;
+    const timer = window.setTimeout(() => jump(1), 650);
+    return () => window.clearTimeout(timer);
+  }, [active, autoPlay, continuous, jump, playerVersion, queue.length, snapshot?.playbackState]);
+
+  useEffect(() => {
+    const handleFullscreen = () => setFullscreen(document.fullscreenElement === playerRef.current);
+    document.addEventListener("fullscreenchange", handleFullscreen);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreen);
+  }, []);
+
+  const play = useCallback(() => {
+    if (!active) return;
+    setStarted(true);
+    setAutoPlay(true);
+    requestPlaybackRef.current?.();
+    dispatchWorkspaceV2PlaybackCommand("play", { channel: CHANNEL, source: "user-click" });
+  }, [active]);
+
+  const pause = useCallback(() => {
+    setAutoPlay(false);
+    dispatchWorkspaceV2PlaybackCommand("pause", { channel: CHANNEL, source: "user-click" });
+  }, []);
+
+  useEffect(() => {
+    if (!nativeApp) return;
+    const pauseWhenHidden = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", pauseWhenHidden);
+    window.addEventListener("pagehide", pause);
+    return () => {
+      document.removeEventListener("visibilitychange", pauseWhenHidden);
+      window.removeEventListener("pagehide", pause);
+    };
+  }, [nativeApp, pause]);
+
+  const toggleFullscreen = async () => {
+    if (!playerRef.current) return;
+    if (nativeApp) {
+      setFullscreen((current) => !current);
+      playerFrameRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else {
+        await playerRef.current.requestFullscreen();
+        playerFrameRef.current?.focus({ preventScroll: true });
+      }
+    } catch {
+      playerFrameRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  const backToCollections = useCallback(() => {
+    setSelectedAlbumId("");
+    setSelectedCompilationId("");
+    focusFirstCard();
+  }, [focusFirstCard]);
+
+  useEffect(() => {
+    homeButtonRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.tvVideoPlaying =
+      active?.kind === "video" && snapshot?.playbackState === "playing" ? "true" : "false";
+    return () => { delete document.documentElement.dataset.tvVideoPlaying; };
+  }, [active?.kind, snapshot?.playbackState]);
+
+  useEffect(() => {
+    const seek = (amount: number) => {
+      if (!snapshot || snapshot.duration <= 0) return;
+      const seconds = Math.min(snapshot.duration, Math.max(0, snapshot.currentTime + amount));
+      dispatchWorkspaceV2PlaybackCommand("seek", {
+        channel: CHANNEL,
+        autoPlay: snapshot.playbackState === "playing",
+        seconds,
+        source: "user-click",
+      });
+    };
+
+    const handleRemote = (key: string, activateButton: boolean) => {
+      if (key === "Back" || key === "Escape") {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => undefined);
+        } else if (nativeApp && fullscreen) {
+          setFullscreen(false);
+        } else if (selectedAlbumId || selectedCompilationId) {
+          backToCollections();
+        } else if (view !== "inicio") {
+          setView("inicio");
+          homeButtonRef.current?.focus({ preventScroll: true });
+          window.scrollTo({ top: 0 });
+        } else {
+          return false;
+        }
+        return true;
+      }
+
+      const current = document.activeElement;
+      const onPlayer = started && (
+        current === playerFrameRef.current ||
+        current?.tagName === "IFRAME" && playerFrameRef.current?.contains(current)
+      );
+      if (key === "MediaPlayPause" || (key === "Enter" && onPlayer)) {
+        if (snapshot?.playbackState === "playing") pause();
+        else play();
+        return true;
+      }
+      if (key === "MediaPlay") { play(); return true; }
+      if (key === "MediaPause") { pause(); return true; }
+      if (key === "MediaFastForward" || (onPlayer && key === "ArrowRight")) {
+        seek(10);
+        return true;
+      }
+      if (key === "MediaRewind" || (onPlayer && key === "ArrowLeft")) {
+        seek(-10);
+        return true;
+      }
+      if (key === "Enter" && activateButton && current instanceof HTMLElement) {
+        if (!current.matches("button, a[href]")) return false;
+        current.click();
+        return true;
+      }
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) return false;
+
+      const scope = document.fullscreenElement ?? (fullscreen ? playerRef.current : null) ?? document;
+      const candidates = Array.from(scope.querySelectorAll<HTMLElement>("[data-tv-focus='true']:not([disabled])"))
+        .filter((candidate) => candidate.getClientRects().length > 0);
+      const origin = current instanceof HTMLElement && candidates.includes(current)
+        ? current : candidates[0];
+      if (!origin) return false;
+      const next = closestDirectionalTarget(origin, candidates, key) ?? origin;
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return true;
+    };
+
+    const tvWindow = window as TvWindow;
+    tvWindow.firstListenTvRemote = (key) => handleRemote(key, true);
+    const handleKeydown = (event: KeyboardEvent) => {
+      const key = REMOTE_KEY_CODES[event.keyCode] ?? event.key;
+      if (handleRemote(key, false)) event.preventDefault();
+    };
+    window.addEventListener("keydown", handleKeydown);
+    return () => {
+      delete tvWindow.firstListenTvRemote;
+      window.removeEventListener("keydown", handleKeydown);
+    };
+  }, [backToCollections, fullscreen, nativeApp, pause, play, selectedAlbumId, selectedCompilationId, snapshot, started, view]);
+
+  useEffect(() => {
+    if (!nativeApp || new URLSearchParams(window.location.search).get("platform") !== "webos") return;
+    // webOS maps the remote's Back button to browser history. Keep one entry
+    // for in-app Back, while letting other pages use ordinary browser history.
+    const entryUrl = window.location.href;
+    const addBackEntry = () => window.history.pushState({ firstListenTvBack: true }, "");
+    // Let Next.js install its history integration before adding the entry.
+    const setup = window.setTimeout(() => {
+      if (!window.history.state?.firstListenTvBack) addBackEntry();
+    }, 0);
+    const onPopState = () => {
+      if (window.location.href !== entryUrl || window.history.state?.firstListenTvBack) return;
+      if ((window as TvWindow).firstListenTvRemote?.("Back")) addBackEntry();
+      else window.close();
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.clearTimeout(setup);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [nativeApp]);
+
+  return (
+    <main className={styles.tvRoot}>
+      <header className={styles.topbar}>
+        <Image alt="FirstListen" height={54} priority src="/brand/first-listen-wordmark.png" unoptimized width={230} />
+        {!nativeApp && (
+          <>
+            <div className={styles.previewBadge}><span /> VERSIÓN TV</div>
+            <Link data-tv-focus="true" href="/DJCarlosJimenez"><ArrowLeft size={20} /> Página web</Link>
+          </>
+        )}
+      </header>
+
+      <nav aria-label="Secciones de la página TV" className={styles.nav}>
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              aria-pressed={view === item.id}
+              className={view === item.id ? styles.navActive : undefined}
+              data-tv-focus="true"
+              key={item.id}
+              onClick={() => changeView(item.id)}
+              ref={item.id === "inicio" ? homeButtonRef : undefined}
+              type="button"
+            >
+              <Icon size={23} /> {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <section className={styles.stage}>
+        <div className={styles.artistIntro}>
+          <div className={styles.artistLogo}>
+            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 1100px) 42vw, 360px" src={config.identity.logoUrl} unoptimized />
+          </div>
+          <div>
+            <span>PÁGINA OFICIAL PARA TV</span>
+            <h1>DJ Carlos Jiménez en Smart TV</h1>
+            <p>Explora álbumes, canciones y videos con las flechas del control remoto.</p>
+            <div className={styles.remoteHint}><b>← ↑ ↓ →</b> Navegar <b>OK</b> Elegir</div>
+          </div>
+        </div>
+
+        <div
+          className={`${styles.playerPanel}${nativeApp && fullscreen ? ` ${styles.nativeFullscreen}` : ""}`}
+          ref={playerRef}
+        >
+          <div className={styles.nowPlaying}>
+            <span>{active?.kind === "video" ? "VIDEO SELECCIONADO" : "REPRODUCCIÓN PRINCIPAL"}</span>
+            <strong>{active?.title ?? "Elige una canción"}</strong>
+            <small>{active?.subtitle ?? "DJ Carlos Jimenez"}</small>
+          </div>
+          <div
+            aria-label="Reproductor. OK pausa o reanuda. Izquierda y derecha retroceden y avanzan."
+            className={styles.playerFrame}
+            data-tv-focus={started ? "true" : undefined}
+            ref={playerFrameRef}
+            tabIndex={started ? 0 : -1}
+          >
+            {active && started ? (
+              <ProviderPlayer
+                artist="DJ Carlos Jimenez"
+                autoPlay={autoPlay}
+                controlChannel={CHANNEL}
+                coverUrl={active.coverUrl}
+                key={`${active.id}:${playerVersion}`}
+                link={active.link}
+                locale="es"
+                onTelemetry={setSnapshot}
+                onTrustedPlaybackRequestReady={(request) => { requestPlaybackRef.current = request; }}
+                platform={detectDjCarlosPlatform(active.link)}
+                preserveAutoPlayOnProviderPause
+                requireVisibleYouTubePlayback
+                songLoadedAt={config.updatedAt}
+                title={active.title}
+              />
+            ) : active ? (
+              <button className={styles.poster} data-tv-focus="true" onClick={play} type="button">
+                <Image alt="" fill priority sizes="(max-width: 1100px) 82vw, 620px" src={active.coverUrl} unoptimized />
+                <span><Play fill="currentColor" size={36} /></span>
+                <b>Reproducir selección</b>
+              </button>
+            ) : (
+              <div className={styles.emptyPlayer}>No hay contenido disponible.</div>
+            )}
+          </div>
+          <div className={styles.controls}>
+            <button aria-label="Anterior" data-tv-focus="true" onClick={() => jump(-1)} type="button"><SkipBack fill="currentColor" size={24} /></button>
+            <button className={styles.primaryControl} data-tv-focus="true" onClick={play} type="button"><Play fill="currentColor" size={25} /> Reproducir</button>
+            <button data-tv-focus="true" onClick={pause} type="button"><Pause fill="currentColor" size={23} /> Pausa</button>
+            <button aria-label="Siguiente" data-tv-focus="true" onClick={() => jump(1)} type="button"><SkipForward fill="currentColor" size={24} /></button>
+            <button className={continuous ? styles.controlActive : undefined} data-tv-focus="true" onClick={() => setContinuous((value) => !value)} type="button"><RotateCw size={22} /> Continua {continuous ? "Sí" : "No"}</button>
+            <button data-tv-focus="true" onClick={() => void toggleFullscreen()} type="button">{fullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />} Pantalla</button>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.catalog}>
+        <header>
+          <div>
+            <span>{view === "videos" ? "CINE EN CASA" : "CATÁLOGO OFICIAL"}</span>
+            <h2>{sectionTitle}</h2>
+            <p>{sectionDescription}</p>
+          </div>
+          {(selectedAlbum || selectedCompilation) && (
+            <button data-tv-focus="true" onClick={backToCollections} type="button"><ArrowLeft size={20} /> Volver</button>
+          )}
+        </header>
+
+        {cards.length ? (
+          <div className={styles.cardGrid}>
+            {cards.map((card) => (
+              <button
+                className={`${styles.card} ${active?.id === card.id ? styles.cardPlaying : ""}`}
+                data-tv-card="true"
+                data-tv-focus="true"
+                key={`${card.action}-${card.id}`}
+                onClick={() => chooseCard(card)}
+                type="button"
+              >
+                <span className={styles.cardImage}>
+                  <Image alt="" fill sizes="(max-width: 1100px) 32vw, 260px" src={card.coverUrl || config.identity.logoUrl} unoptimized />
+                  <i>{card.action === "play" && card.kind === "video" ? <Film size={22} /> : card.action === "play" ? <Play fill="currentColor" size={22} /> : <Disc3 size={22} />}</i>
+                </span>
+                <span className={styles.cardCopy}>
+                  <small>{card.action === "album" ? "ÁLBUM" : card.action === "compilation" ? "LISTA" : card.kind === "video" ? "VIDEO" : "CANCIÓN"}</small>
+                  <strong>{card.title}</strong>
+                  <em>{card.subtitle}</em>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.emptyCatalog}>Esta sección estará disponible cuando tenga contenido asignado.</div>
+        )}
+      </section>
+
+      <footer className={styles.footer}>
+        <span><b>Flechas</b> mover</span>
+        <span><b>OK</b> seleccionar</span>
+        <span><b>Play/Pausa</b> controlar música</span>
+        <span>{config.albums.length} álbumes · {albumTracks.length} canciones · {videos.length} videos</span>
+        {nativeApp && (
+          <>
+            <Link data-tv-focus="true" href="/privacy">Privacidad</Link>
+            <Link data-tv-focus="true" href="/terms">Términos</Link>
+          </>
+        )}
+      </footer>
+    </main>
+  );
+}
