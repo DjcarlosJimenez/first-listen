@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
+  ChevronsDown,
   Clapperboard,
   ExternalLink,
   Globe2,
@@ -233,7 +234,7 @@ export function ArtistLinkHub({
         <h2>Todo mi contenido en un solo lugar</h2>
         <p>Elige dónde seguirme, escuchar mi música o conocer mis nuevos proyectos.</p>
       </div>
-      <div className="artist-link-hub-sections">
+      <div className="artist-link-hub-sections" id="enlaces-oficiales">
         <LinkGroup
           description="Noticias, estrenos y comunicación directa con mi comunidad."
           eyebrow="COMUNIDAD PRINCIPAL"
@@ -309,8 +310,12 @@ export function ArtistLinkHubPage({
           <span><Headphones size={15} /> CENTRO OFICIAL DE ENLACES</span>
           <h1 className={artistLogoUrl ? "artist-link-page-title-sr-only" : undefined}>{artistName}</h1>
           <p>{artistLogoUrl ? "Mis enlaces oficiales" : "Música, comunidad y plataformas oficiales en un solo lugar."}</p>
+          <a className="artist-link-scroll-cue artist-link-scroll-cue-desktop" href="#enlaces-oficiales">
+            <span>Desliza para ver todos mis enlaces</span>
+            <ChevronsDown aria-hidden="true" size={22} />
+          </a>
         </div>
-        <div className="artist-link-page-identity" aria-hidden="true">
+        <div className="artist-link-page-identity">
           {artistLogoUrl && (
             <div className="artist-link-page-logo">
               <Image alt="" fill priority sizes="(max-width: 720px) 55vw, 300px" src={artistLogoUrl} unoptimized />
@@ -322,6 +327,10 @@ export function ArtistLinkHubPage({
             </div>
           )}
           <p className="artist-link-page-mobile-title">Mis enlaces oficiales</p>
+          <a className="artist-link-scroll-cue artist-link-scroll-cue-mobile" href="#enlaces-oficiales">
+            <span>Desliza para ver todos mis enlaces</span>
+            <ChevronsDown aria-hidden="true" size={22} />
+          </a>
         </div>
       </section>
       <ArtistLinkHub

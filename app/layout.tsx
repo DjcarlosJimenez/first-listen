@@ -11,6 +11,7 @@ import {
 } from "@/lib/platform-control";
 import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
+import "./artist-video-viewer.css";
 import "./artist-link-brand-overrides.css";
 import "./unified.css";
 
@@ -31,7 +32,8 @@ export const metadata: Metadata = {
   title: "First Listen - Real Listeners. Real Viewers. Real Reactions.",
   description:
     "Get your first listens, views, reactions, and engagement from real people before spending money on promotion.",
-  manifest: firstListenBrandAsset("/manifest.webmanifest"),
+  // Keep this URL stable so Android recognizes updates as the same installed app.
+  manifest: "/manifest.webmanifest",
   applicationName: "First Listen",
   appleWebApp: {
     capable: true,

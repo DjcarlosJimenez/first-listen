@@ -28,14 +28,14 @@ const artistIcons = {
     {
       sizes: "192x192",
       type: "image/png",
-      url: "/artist/dj-carlos-jimenez/icon-192.png",
+      url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
     },
   ],
   icon: [
     {
       sizes: "192x192",
       type: "image/png",
-      url: "/artist/dj-carlos-jimenez/icon-192.png",
+      url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
     },
   ],
 };

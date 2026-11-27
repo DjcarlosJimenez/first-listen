@@ -12,6 +12,8 @@ import {
   Link2,
   ListMusic,
   MessageCircle,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Share2,
@@ -21,6 +23,7 @@ import {
   Sparkles,
   Settings,
   Video,
+  X,
 } from "lucide-react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
@@ -52,6 +55,15 @@ import {
   ACTIVE_PLAYBACK_EVENT,
   dispatchWorkspaceV2PlaybackCommand,
 } from "@/lib/workspace-v2";
+
+type WebkitFullscreenDocument = Document & {
+  webkitExitFullscreen?: () => Promise<void> | void;
+  webkitFullscreenElement?: Element | null;
+};
+
+type WebkitFullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
 
 const PLAYER_CHANNEL = "dj-carlos-jimenez";
 const UPCOMING_FOLLOW_KEY = `${DJ_CARLOS_PAGE_STORAGE_KEY}:upcoming-follow`;
@@ -384,6 +396,7 @@ export function DjCarlosArtistPage({
   const countedVideoPlayRef = useRef(new Set<string>());
   const pendingVideoPlayRef = useRef(new Set<string>());
   const shareNoticeTimerRef = useRef<number | null>(null);
+  const playerStripRef = useRef<HTMLElement | null>(null);
   const [config, setConfig] = useState(() =>
     normalizeDjCarlosPageConfig(initialConfig),
   );
@@ -402,6 +415,8 @@ export function DjCarlosArtistPage({
   const [selectedRhythm, setSelectedRhythm] = useState("");
   const [selectedVideoRhythm, setSelectedVideoRhythm] = useState("");
   const [videoQueueActive, setVideoQueueActive] = useState(false);
+  const [playerDocked, setPlayerDocked] = useState(false);
+  const [videoViewerOpen, setVideoViewerOpen] = useState(false);
   const [activeCompilationId, setActiveCompilationId] = useState(() => {
     const normalized = normalizeDjCarlosPageConfig(initialConfig);
     return !initialAlbumSlug && normalized.primaryPlayback.mode === "compilation"
@@ -418,6 +433,28 @@ export function DjCarlosArtistPage({
     DjCarlosUpcomingReactionKey[]
   >([]);
   const [shareNotice, setShareNotice] = useState("");
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fullscreenDocument = document as WebkitFullscreenDocument;
+      const fullscreenElement =
+        document.fullscreenElement ?? fullscreenDocument.webkitFullscreenElement;
+      if (!fullscreenElement) setVideoViewerOpen(false);
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener(
+      "webkitfullscreenchange",
+      handleFullscreenChange as EventListener,
+    );
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange as EventListener,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     const loadLocalConfig = () => {
@@ -1103,12 +1140,13 @@ export function DjCarlosArtistPage({
       setSnapshot(null);
       setAutoPlayEnabled(true);
       setPlayerPausedByUser(false);
-      setVideoQueueActive(
-        tracks.some(
-          (track) =>
-            track.id === requestedTrackId && track.section === "official-video",
-        ),
+      const requestedTrackIsVideo = tracks.some(
+        (track) =>
+          track.id === requestedTrackId && track.section === "official-video",
       );
+      setVideoQueueActive(requestedTrackIsVideo);
+      setPlayerDocked(true);
+      setVideoViewerOpen(false);
       setActiveId(requestedTrackId);
       setPlayerVersion((version) => version + 1);
     } catch {
@@ -1175,14 +1213,53 @@ export function DjCarlosArtistPage({
     return () => window.clearTimeout(timer);
   }, [activeTrack?.id, playerVersion]);
 
-  const playTrack = (trackId: string) => {
+  const exitVideoFullscreen = () => {
+    const fullscreenDocument = document as WebkitFullscreenDocument;
+    const fullscreenElement =
+      document.fullscreenElement ?? fullscreenDocument.webkitFullscreenElement;
+    if (!fullscreenElement) return;
+
+    try {
+      const exitResult = document.exitFullscreen
+        ? document.exitFullscreen()
+        : fullscreenDocument.webkitExitFullscreen?.();
+      if (exitResult instanceof Promise) void exitResult.catch(() => undefined);
+    } catch {
+      // The CSS viewer still closes if the browser refuses the fullscreen request.
+    }
+  };
+
+  const openPlayerFullscreen = () => {
+    setPlayerDocked(true);
+    setVideoViewerOpen(true);
+    const playerStrip = playerStripRef.current as WebkitFullscreenElement | null;
+    if (!playerStrip) return;
+
+    try {
+      const fullscreenResult = playerStrip.requestFullscreen
+        ? playerStrip.requestFullscreen()
+        : playerStrip.webkitRequestFullscreen?.();
+      if (fullscreenResult instanceof Promise) {
+        void fullscreenResult.catch(() => undefined);
+      }
+    } catch {
+      // Mobile browsers without the Fullscreen API use the full-viewport CSS fallback.
+    }
+  };
+
+  const playTrack = (trackId: string, forceOfficialVideo = false) => {
     const compilationId = compilationIdByTrackId.get(trackId) ?? "";
+    const trackIsOfficialVideo =
+      forceOfficialVideo ||
+      (!compilationId &&
+        tracks.some(
+          (track) => track.id === trackId && track.section === "official-video",
+        ));
     setActiveCompilationId(compilationId);
-    setVideoQueueActive(
-      !compilationId && tracks.some(
-        (track) => track.id === trackId && track.section === "official-video",
-      ),
-    );
+    setVideoQueueActive(trackIsOfficialVideo);
+    setPlayerDocked(true);
+    setVideoViewerOpen(false);
+    exitVideoFullscreen();
     lastAutoAdvanceKeyRef.current = null;
     lastTelemetryStateRef.current = "loading";
     setSnapshot(null);
@@ -1223,6 +1300,7 @@ export function DjCarlosArtistPage({
   };
 
   const playCurrent = () => {
+    setPlayerDocked(true);
     setSnapshot(null);
     setAutoPlayEnabled(true);
     setPlayerPausedByUser(false);
@@ -1248,12 +1326,25 @@ export function DjCarlosArtistPage({
     });
   };
 
+  const minimizePlayerViewer = () => {
+    setPlayerDocked(true);
+    setVideoViewerOpen(false);
+    exitVideoFullscreen();
+  };
+
+  const closePlayerViewer = () => {
+    pauseCurrent();
+    setPlayerDocked(false);
+    setVideoViewerOpen(false);
+    exitVideoFullscreen();
+  };
+
   const jumpTrack = (direction: 1 | -1) => {
     if (!activeTrack || playQueue.length < 2) return;
     const index = playQueue.findIndex((track) => track.id === activeTrack.id);
     const nextIndex =
       index === -1 ? 0 : (index + direction + playQueue.length) % playQueue.length;
-    playTrack(playQueue[nextIndex].id);
+    playTrack(playQueue[nextIndex].id, videoQueueActive);
   };
 
   const playFirstTopTen = () => {
@@ -1265,7 +1356,11 @@ export function DjCarlosArtistPage({
   };
 
   const playFirstVideo = () => {
-    if (orderedOfficialVideos[0]) playTrack(orderedOfficialVideos[0].id);
+    if (orderedOfficialVideos[0]) playTrack(orderedOfficialVideos[0].id, true);
+  };
+
+  const playOfficialVideoTrack = (trackId: string) => {
+    playTrack(trackId, true);
   };
 
   const selectVideoRhythm = (rhythm: string) => {
@@ -1370,8 +1465,39 @@ export function DjCarlosArtistPage({
 
   return (
     <main className="djcx-page">
-      <section className="djcx-player-strip" aria-label="Reproductor principal">
+      <section
+        aria-label={
+          videoViewerOpen ? "Reproductor en pantalla completa" : "Reproductor principal"
+        }
+        className={`djcx-player-strip ${
+          activeTrack?.section === "official-video"
+            ? "is-video-active"
+            : "is-audio-active"
+        }${playerDocked ? " is-player-docked" : ""}${
+          videoViewerOpen ? " is-video-viewer" : ""
+        }`}
+        ref={playerStripRef}
+      >
         <div className="djcx-player-shell">
+          {(playerDocked || videoViewerOpen) && (
+            <div className="djcx-video-viewer-toolbar" aria-label="Controles de la ventana del reproductor">
+              {videoViewerOpen ? (
+                <button onClick={minimizePlayerViewer} type="button">
+                  <Minimize2 size={18} />
+                  <span>Minimizar</span>
+                </button>
+              ) : (
+                <button onClick={openPlayerFullscreen} type="button">
+                  <Maximize2 size={18} />
+                  <span>Pantalla completa</span>
+                </button>
+              )}
+              <button onClick={closePlayerViewer} type="button">
+                <X size={18} />
+                <span>Cerrar</span>
+              </button>
+            </div>
+          )}
           <div className="djcx-now-playing">
             <Image
               alt="DJ Carlos Jimenez logo"
@@ -1665,7 +1791,7 @@ export function DjCarlosArtistPage({
           heading={album.title}
           kicker="Canciones del album"
           onPlayAll={playAlbum}
-          onPlayTrack={playTrack}
+          onPlayTrack={playOfficialVideoTrack}
           onShareOriginalTrack={(track) => void shareOriginalTrack(track)}
           onShareTrack={(track) => void shareTrack(track)}
           tracks={visibleAlbumTracks}
@@ -1676,7 +1802,7 @@ export function DjCarlosArtistPage({
         <VideosSection
           allTracksCount={officialVideos.length}
           onPlayFirstVideo={playFirstVideo}
-          onPlayTrack={playTrack}
+          onPlayTrack={playOfficialVideoTrack}
           onSelectRhythm={selectVideoRhythm}
           onSortMode={setVideoSortMode}
           onShareOriginalTrack={(track) => void shareOriginalTrack(track)}

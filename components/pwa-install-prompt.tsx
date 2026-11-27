@@ -65,7 +65,8 @@ const UPDATE_REMINDER_MS = 10 * 60 * 1000;
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 const DJ_CARLOS_PATH_PREFIX = "/DJCarlosJimenez";
 const DJ_CARLOS_HOST = "djcarlosjimenez.firstlisten.net";
-const DJ_CARLOS_ICON_URL = "/artist/dj-carlos-jimenez/icon-192.png";
+const DJ_CARLOS_ICON_URL =
+  "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4";
 const FIRST_LISTEN_ICON_URL = firstListenBrandAsset(
   "/icons/first-listen-192x192.png",
 );
@@ -334,11 +335,8 @@ export function PwaInstallProvider({
   const updateReminderTimerRef = useRef<number | null>(null);
   const artistPromptSuppressed = artistPreviewPage || artistAdminPage ||
     (dynamicArtistPage && !artistInstallBrand);
-  const updatePromptSuppressed =
-    artistPreviewPage ||
-    artistAdminPage ||
-    dynamicArtistPage ||
-    isDjCarlosExperience(pathname);
+  // Installed artist apps need the same version notification as FirstListen.
+  const updatePromptSuppressed = artistPreviewPage;
 
   const registerArtistInstallBrand = useCallback(
     (brand: ArtistInstallBrand | null) => setArtistInstallBrand(brand),
@@ -430,7 +428,10 @@ export function PwaInstallProvider({
     ) {
       const register = () => {
         navigator.serviceWorker
-          .register("/service-worker.js", { scope: "/" })
+          .register("/service-worker.js", {
+            scope: "/",
+            updateViaCache: "none",
+          })
           .then((registration) => {
             if (cancelled) return;
             removeUpdateListener?.();
@@ -476,6 +477,12 @@ export function PwaInstallProvider({
     const onFocus = () => {
       if (document.hidden) return;
       void checkForAppUpdate();
+      if (serviceWorkerSupported) {
+        void navigator.serviceWorker
+          .getRegistration("/")
+          .then((registration) => registration?.update())
+          .catch(() => undefined);
+      }
       if (updateVersionRef.current && !document.hidden) {
         showUpdateAvailable(updateVersionRef.current);
       }
@@ -945,9 +952,10 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
           <Download size={20} />
         </div>
         <div>
-          <strong>🚀 First Listen tiene una actualización</strong>
+          <strong>🚀 FirstListen tiene una actualización</strong>
           <span>
-            Actualiza ahora para continuar con la versión más reciente y evitar errores.
+            Instala la versión más reciente y sus recursos visuales. En Android,
+            el icono de inicio puede tardar un poco más en cambiar.
           </span>
         </div>
         <div className="pwa-update-actions">

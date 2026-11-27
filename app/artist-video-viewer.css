@@ -1,0 +1,366 @@
+.djcx-video-viewer-toolbar {
+  display: none;
+}
+
+body:has(.djcx-player-strip.is-video-viewer) {
+  overflow: hidden;
+}
+
+.djcx-player-strip.is-video-viewer,
+.djcx-player-strip.is-video-viewer:fullscreen,
+.djcx-player-strip.is-video-viewer:-webkit-full-screen {
+  align-items: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(36, 122, 215, 0.24), transparent 52%),
+    linear-gradient(145deg, #02050a 0%, #071323 52%, #02040a 100%);
+  border: 0;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  min-height: 100dvh;
+  overflow: auto;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  position: fixed;
+  width: 100vw;
+  z-index: 2147483000;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-player-shell {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+  margin: 0 auto;
+  max-width: 1180px;
+  min-height: calc(100dvh - 20px);
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  order: -3;
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar button {
+  align-items: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 32%),
+    linear-gradient(145deg, #17334f, #091522 72%);
+  border: 1px solid rgba(95, 222, 255, 0.58);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #f4fbff;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 15px;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar button:hover,
+.djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar button:focus-visible {
+  border-color: rgba(145, 239, 255, 0.92);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.54),
+    0 0 24px rgba(47, 205, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.djcx-player-strip.is-video-viewer .djcx-now-playing {
+  order: -2;
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-player-frame {
+  aspect-ratio: 16 / 9;
+  border-color: rgba(83, 220, 255, 0.48);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    0 0 36px rgba(47, 165, 255, 0.16);
+  height: auto;
+  margin: 0 auto;
+  max-height: calc(100dvh - 190px);
+  max-width: 1100px;
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-player-frame .provider-player {
+  border-radius: 15px;
+  height: 100%;
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-player-controls {
+  justify-content: center;
+  width: 100%;
+}
+
+.djcx-player-strip.is-video-viewer .djcx-share-notice {
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .djcx-player-strip.is-video-viewer,
+  .djcx-player-strip.is-video-viewer:fullscreen,
+  .djcx-player-strip.is-video-viewer:-webkit-full-screen {
+    align-items: stretch;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-shell {
+    height: calc(100dvh - 16px);
+    justify-content: flex-start;
+    min-height: 0;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar {
+    justify-content: space-between;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar button {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-now-playing {
+    flex: 0 0 auto;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-frame {
+    aspect-ratio: auto;
+    flex: 1 1 auto;
+    height: auto;
+    margin: 0;
+    max-height: none;
+    min-height: 45dvh;
+    width: 100%;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-controls {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-controls button,
+  .djcx-player-strip.is-video-viewer .djcx-player-controls a {
+    flex: 1 1 42px;
+    min-height: 44px;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-controls .djcx-admin-entry {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .djcx-player-strip.is-video-viewer .djcx-player-shell {
+    display: grid;
+    gap: 8px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-video-viewer-toolbar,
+  .djcx-player-strip.is-video-viewer .djcx-now-playing,
+  .djcx-player-strip.is-video-viewer .djcx-share-notice {
+    grid-column: 1 / -1;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-frame {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-controls {
+    align-content: center;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 2 / 4;
+    width: 54px;
+  }
+
+  .djcx-player-strip.is-video-viewer .djcx-player-controls button,
+  .djcx-player-strip.is-video-viewer .djcx-player-controls a {
+    flex: 0 0 44px;
+    width: 48px;
+  }
+}
+
+/*
+ * Medium floating player. It uses the same single player instance, so audio or
+ * video keeps playing while the visitor scrolls without creating overlapping
+ * players. Fullscreen remains an explicit action in the toolbar.
+ */
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) {
+  backdrop-filter: blur(22px) saturate(1.18);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 18%),
+    radial-gradient(circle at 92% 0%, rgba(121, 105, 255, 0.2), transparent 42%),
+    linear-gradient(145deg, rgba(7, 18, 34, 0.98), rgba(2, 8, 17, 0.99));
+  border: 1px solid rgba(92, 218, 255, 0.5);
+  border-radius: 20px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.72),
+    0 0 34px rgba(55, 190, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  left: auto;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 10px;
+  position: fixed;
+  right: 16px;
+  top: auto;
+  width: min(520px, calc(100vw - 32px));
+  z-index: 1600;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-shell {
+  align-items: stretch;
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-video-viewer-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  order: -4;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-video-viewer-toolbar button {
+  align-items: center;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 32%),
+    linear-gradient(145deg, #17334f, #091522 72%);
+  border: 1px solid rgba(95, 222, 255, 0.58);
+  border-radius: 11px;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+  color: #f4fbff;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  gap: 7px;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 12px;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-video-viewer-toolbar button:is(:hover, :focus-visible) {
+  border-color: rgba(145, 239, 255, 0.92);
+  box-shadow:
+    0 11px 26px rgba(0, 0, 0, 0.52),
+    0 0 22px rgba(47, 205, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-now-playing {
+  order: -3;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-frame {
+  aspect-ratio: 16 / 9;
+  border-color: rgba(83, 220, 255, 0.48);
+  border-radius: 15px;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.62),
+    0 0 28px rgba(47, 165, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  height: auto;
+  max-height: 42dvh;
+  min-height: 210px;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-frame .provider-player {
+  border-radius: 14px;
+  height: 100%;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-controls button,
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-controls a {
+  flex: 1 1 42px;
+  min-height: 42px;
+}
+
+.djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-share-notice {
+  margin: 0;
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    max-height: calc(100dvh - 16px);
+    right: 8px;
+    width: auto;
+  }
+
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-video-viewer-toolbar {
+    justify-content: space-between;
+  }
+
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-video-viewer-toolbar button {
+    flex: 1 1 0;
+  }
+
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-frame {
+    max-height: 38dvh;
+    min-height: 180px;
+  }
+
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-controls .djcx-admin-entry {
+    display: none;
+  }
+}
+
+@media (max-width: 420px), (max-height: 700px) and (max-width: 760px) {
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-player-frame {
+    min-height: 150px;
+  }
+
+  .djcx-page .djcx-player-strip.is-player-docked:not(.is-video-viewer) .djcx-share-notice {
+    display: none;
+  }
+}

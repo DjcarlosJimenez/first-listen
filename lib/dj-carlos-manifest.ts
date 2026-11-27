@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 import { DJ_CARLOS_LOGO_URL } from "@/lib/dj-carlos-page";
 
-const DJ_CARLOS_ICON_192_URL = "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261112";
-const DJ_CARLOS_ICON_512_URL = "/artist/dj-carlos-jimenez/icon-512.png?v=blue-20261112";
+const DJ_CARLOS_ICON_192_URL = "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4";
+const DJ_CARLOS_ICON_512_URL = "/artist/dj-carlos-jimenez/icon-512.png?v=blue-20261114-pwa4";
 
 export function createDjCarlosManifest({
   rootScope = false,
@@ -23,6 +23,18 @@ export function createDjCarlosManifest({
     display: "standalone",
     display_override: ["standalone", "minimal-ui", "browser"],
     icons: [
+      {
+        purpose: "any",
+        sizes: "192x192",
+        src: DJ_CARLOS_ICON_192_URL,
+        type: "image/png",
+      },
+      {
+        purpose: "any",
+        sizes: "512x512",
+        src: DJ_CARLOS_ICON_512_URL,
+        type: "image/png",
+      },
       {
         purpose: "maskable",
         sizes: "192x192",

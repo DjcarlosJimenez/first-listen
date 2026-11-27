@@ -44,14 +44,14 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: [
         {
-          url: "/artist/dj-carlos-jimenez/icon-192.png",
+          url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
           sizes: "192x192",
           type: "image/png",
         },
       ],
       apple: [
         {
-          url: "/artist/dj-carlos-jimenez/icon-192.png",
+          url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
           sizes: "192x192",
           type: "image/png",
         },
