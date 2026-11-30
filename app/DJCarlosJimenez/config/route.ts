@@ -11,6 +11,7 @@ import {
   readDjCarlosPageConfig,
   writeDjCarlosPageConfig,
 } from "@/lib/dj-carlos-page-store";
+import { isDjCarlosSeasonRangeValid } from "@/lib/dj-carlos-seasonal";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,6 +38,10 @@ export async function PUT(request: NextRequest) {
     body,
     defaultDjCarlosPageConfig,
   );
+
+  if (!isDjCarlosSeasonRangeValid(cleanConfig.seasonalAppearance)) {
+    return NextResponse.json({ error: "La fecha final debe ser igual o posterior a la inicial." }, { status: 400 });
+  }
 
   try {
     const config = await writeDjCarlosPageConfig(cleanConfig);

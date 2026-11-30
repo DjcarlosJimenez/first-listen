@@ -1,0 +1,262 @@
+.preview {
+  position: relative;
+}
+
+.preview[data-dj-season-preview] { --dj-snow-top: 48px; }
+
+.toolbar {
+  background: #0c1520;
+  border-bottom: 1px solid #284157;
+  color: #f0f6fb;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  position: relative;
+  z-index: 3;
+}
+
+.settings {
+  margin-inline: auto;
+  max-width: 1180px;
+  padding-inline: clamp(12px, 3vw, 24px);
+}
+
+.settings summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 9px;
+  list-style: none;
+  min-height: 48px;
+}
+
+.settings summary::-webkit-details-marker { display: none; }
+.settings summary svg { flex: none; }
+.settings[open] .chevron { transform: rotate(180deg); }
+
+.current {
+  color: #b6d6e9;
+  font-size: 12px;
+  font-weight: 500;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.fields {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-block: 3px 16px;
+}
+
+.field {
+  display: grid;
+  font-size: 13px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field :is(select, input) {
+  background: #101d2a;
+  border: 1px solid #3b5469;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #f0f6fb;
+  color-scheme: dark;
+  font: inherit;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px;
+  width: 100%;
+}
+
+.check {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.check input { accent-color: #a3e0f5; height: 16px; width: 16px; }
+.settings :is(summary, select, input):focus-visible { outline: 2px solid #a3e0f5; outline-offset: 2px; }
+
+.dates {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 420px;
+  min-width: 0;
+}
+
+.scheduleNote {
+  color: #b6d6e9;
+  font-size: 12px;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.preview[data-dj-season="navidad"] > :global(.djcx-page) {
+  background:
+    radial-gradient(ellipse at 50% 9rem, #1c345e 0%, transparent 40rem),
+    radial-gradient(ellipse at 0 27rem, #143c38 0%, transparent 33rem),
+    radial-gradient(ellipse at 110% 39rem, #451f29 0%, transparent 36rem),
+    linear-gradient(180deg, #071528 0, #050e19 70rem, #04070e 100%);
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero) {
+  background:
+    radial-gradient(ellipse at 100% 12%, #73343a60, transparent 43%),
+    radial-gradient(ellipse at 86% 72%, #1c4a7280, transparent 58%),
+    radial-gradient(ellipse at 8% 105%, #7cc8ce44, transparent 55%),
+    linear-gradient(145deg, #112f40b3, #151c3ca6 62%, #4b222950);
+  border-block-end: 1px solid #90cfe736;
+  border-radius: 0 0 26px 26px;
+  isolation: isolate;
+  position: relative;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero)::before,
+.preview[data-dj-season="navidad"] :global(.djcx-hero)::after {
+  bottom: 0;
+  content: "";
+  height: clamp(80px, 20vw, 154px);
+  pointer-events: none;
+  position: absolute;
+  width: min(46%, 360px);
+  z-index: -1;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero)::before {
+  background: linear-gradient(145deg, #91d8e58c, #173e51 64%, transparent 98%);
+  clip-path: polygon(0 15%, 6% 35%, 2% 35%, 11% 55%, 7% 55%, 16% 74%, 29% 38%, 39% 57%, 35% 57%, 45% 79%, 55% 50%, 66% 76%, 62% 76%, 73% 93%, 100% 100%, 0 100%);
+  left: 0;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero)::after {
+  background: linear-gradient(225deg, #b1dff285, #142746 66%, transparent 98%);
+  clip-path: polygon(0 100%, 29% 87%, 44% 61%, 57% 86%, 64% 71%, 60% 71%, 73% 44%, 69% 44%, 82% 13%, 93% 42%, 89% 42%, 100% 61%, 100% 100%);
+  right: 0;
+}
+
+.preview[data-dj-season="aniversario"] > :global(.djcx-page) {
+  background:
+    radial-gradient(ellipse at 4% 15rem, #593d234f, transparent 33rem),
+    radial-gradient(ellipse at 105% 25rem, #56244875, transparent 43rem),
+    linear-gradient(180deg, #1c1228 0, #0f111d 68rem, #060914 100%);
+}
+
+.preview[data-dj-season="aniversario"] :global(.djcx-hero) {
+  background: linear-gradient(120deg, #51351c65, #381e475c 58%, #1b244885);
+  border-block-end: 1px solid #e9b56b42;
+  border-radius: 0 0 26px 26px;
+}
+
+.snowfall {
+  bottom: auto;
+  height: min(78rem, 150svh);
+  inset: var(--dj-snow-top, 0px) 0 auto;
+  mask-image: linear-gradient(180deg, transparent, #000 10% 74%, transparent);
+  overflow: clip;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.snowfall > div {
+  animation: drift var(--speed) linear infinite;
+  background-repeat: repeat;
+  inset: calc(-1 * var(--tile-height)) -16px 0;
+  position: absolute;
+}
+
+.nearSnow {
+  --speed: 23s;
+  --tile-height: 270px;
+  --wind: 15px;
+  background-image:
+    radial-gradient(circle at 29px 25px, #ffffffcf 0 1.6px, transparent 2.6px),
+    radial-gradient(circle at 146px 128px, #e2f4ffcb 0 1.3px, transparent 2.2px),
+    radial-gradient(circle at 217px 231px, #f7faffb3 0 1px, transparent 2.3px);
+  background-size: 263px var(--tile-height);
+}
+
+.farSnow {
+  --speed: 31s;
+  --tile-height: 202px;
+  --wind: -12px;
+  background-image:
+    radial-gradient(circle at 60px 67px, #c8edffc9 0 1px, transparent 2.1px),
+    radial-gradient(circle at 177px 144px, #ebf9ffb8 0 1px, transparent 1.9px);
+  background-size: 209px var(--tile-height);
+}
+
+.distantSnow {
+  --speed: 40s;
+  --tile-height: 309px;
+  --wind: 7px;
+  background-image:
+    radial-gradient(circle at 97px 184px, #e6f7ff86 0 0.7px, transparent 1.4px),
+    radial-gradient(circle at 210px 281px, #d8efff80 0 0.8px, transparent 1.6px);
+  background-size: 229px var(--tile-height);
+}
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--wind), var(--tile-height), 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a[href="/DJCarlosJimenez/enlaces"])) {
+    position: relative;
+  }
+
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a[href="/DJCarlosJimenez/enlaces"]))::after {
+    animation: settle 7s ease-out var(--snow-delay, 400ms) both;
+    background:
+      radial-gradient(ellipse 18% 71% at 31% 72%, #fff 0 57%, transparent 82%),
+      radial-gradient(ellipse 28% 96% at 57% 74%, #f8fcff 0 52%, transparent 80%),
+      radial-gradient(ellipse 55% 76% at 50% 94%, #d4eafa 0 71%, transparent 93%);
+    content: "";
+    filter: drop-shadow(0 1px 1px #5b8bb3a3);
+    height: 9px;
+    inset-inline-start: min(var(--snow-start, 12%), calc(100% - var(--snow-width, 62px) - 4px));
+    pointer-events: none;
+    position: absolute;
+    top: -6px;
+    transform-origin: 48% 88%;
+    width: var(--snow-width, 62px);
+  }
+
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > a[href="#videos"]) {
+    --snow-delay: 1300ms;
+    --snow-start: 61%;
+    --snow-width: 54px;
+  }
+
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > a[href="/DJCarlosJimenez/enlaces"]) {
+    --snow-delay: 2100ms;
+    --snow-start: 24%;
+    --snow-width: 46px;
+  }
+}
+
+@keyframes settle {
+  0% { opacity: 0; transform: scale(.18, .26); }
+  24% { opacity: .55; transform: scale(.46, .52); }
+  60% { opacity: .84; transform: scale(.76, .76); }
+  100% { opacity: .98; transform: scale(1); }
+}
+
+@media (max-width: 600px) {
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 15px; }
+  .fields > .field, .dates { grid-column: 1 / -1; }
+  .distantSnow { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall, .snowfall > div { animation: none; display: none; }
+}

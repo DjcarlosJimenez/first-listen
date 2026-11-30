@@ -38,6 +38,7 @@ import {
   Video,
 } from "lucide-react";
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
+import { djCarlosSeasons, isDjCarlosSeasonRangeValid, type DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
 import {
   validateArtistPlatformLinks,
   type ArtistPlatformLinkKey,
@@ -724,6 +725,16 @@ export function DjCarlosAdminPage({
       updatedAt: new Date().toISOString(),
     }));
     setStatus("Identidad visual actualizada. Toca Guardar cambios.");
+  };
+
+  const updateSeasonalAppearance = (update: Partial<DjCarlosSeasonAppearance>) => {
+    hasLocalChangesRef.current = true;
+    setConfig((current) => ({
+      ...current,
+      seasonalAppearance: { ...current.seasonalAppearance, ...update },
+      updatedAt: new Date().toISOString(),
+    }));
+    setStatus("Apariencia de temporada actualizada. Toca Guardar cambios.");
   };
 
   const updatePlatformLink = (field: ArtistPlatformLinkKey, value: string) => {
@@ -2182,6 +2193,11 @@ export function DjCarlosAdminPage({
       return false;
     }
 
+    if (!isDjCarlosSeasonRangeValid(sourceConfig.seasonalAppearance)) {
+      setStatus("La fecha final del tema debe ser igual o posterior a la inicial.");
+      return false;
+    }
+
     const nextConfig = normalizeDjCarlosPageConfig(
       { ...sourceConfig, updatedAt: new Date().toISOString() },
       sourceConfig,
@@ -2432,6 +2448,59 @@ export function DjCarlosAdminPage({
             </label>
           </div>
         </div>
+      </section>
+
+      <section className="djcx-admin-panel" aria-labelledby="djcx-season-heading">
+        <div className="djcx-admin-panel-heading">
+          <span id="djcx-season-heading"><Sparkles size={15} /> Apariencia de temporada</span>
+          <strong>Página principal del artista</strong>
+        </div>
+        <div className="djcx-admin-form-grid">
+          <label>
+            Tema
+            <select
+              value={config.seasonalAppearance.theme}
+              onChange={(event) => updateSeasonalAppearance({ theme: event.target.value as DjCarlosSeasonAppearance["theme"] })}
+            >
+              {Object.entries(djCarlosSeasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {config.seasonalAppearance.theme === "navidad" && (
+            <label className="djcx-admin-toggle">
+              <input
+                type="checkbox"
+                checked={config.seasonalAppearance.snow}
+                onChange={(event) => updateSeasonalAppearance({ snow: event.target.checked })}
+              />
+              Nieve y acumulación en los botones
+            </label>
+          )}
+          {config.seasonalAppearance.theme !== "original" && <>
+            <label>
+              Desde
+              <input
+                type="date"
+                value={config.seasonalAppearance.start}
+                max={config.seasonalAppearance.end || undefined}
+                onChange={(event) => updateSeasonalAppearance({ start: event.target.value })}
+              />
+            </label>
+            <label>
+              Hasta
+              <input
+                type="date"
+                value={config.seasonalAppearance.end}
+                min={config.seasonalAppearance.start || undefined}
+                onChange={(event) => updateSeasonalAppearance({ end: event.target.value })}
+              />
+            </label>
+          </>}
+        </div>
+        {config.seasonalAppearance.theme !== "original" && (
+          <p className="djcx-admin-panel-note">
+            El último día está incluido y las fechas usan la hora de Chicago. Deja ambas en blanco para mantener el tema activo.
+          </p>
+        )}
       </section>
 
       <section className="djcx-admin-panel djcx-admin-links-panel">

@@ -2,6 +2,11 @@ import {
   normalizeArtistPlatformLinks,
   type ArtistPlatformLinks,
 } from "@/lib/artist-link-hub";
+import {
+  defaultDjCarlosSeasonAppearance,
+  normalizeDjCarlosSeasonAppearance,
+  type DjCarlosSeasonAppearance,
+} from "@/lib/dj-carlos-seasonal";
 
 const DJ_CARLOS_LEGACY_LOGO_URL =
   "/artist/dj-carlos-jimenez/logo.png";
@@ -145,6 +150,7 @@ export type DjCarlosPageConfig = {
   platformLinks: ArtistPlatformLinks;
   primaryPlayback: DjCarlosPrimaryPlayback;
   rhythms: string[];
+  seasonalAppearance: DjCarlosSeasonAppearance;
   tracks: DjCarlosTrack[];
   upcomingRelease: DjCarlosUpcomingRelease;
   updatedAt: string;
@@ -547,6 +553,7 @@ export const defaultDjCarlosPageConfig: DjCarlosPageConfig = {
     trackIds: [],
   },
   rhythms: [...DJ_CARLOS_DEFAULT_RHYTHMS],
+  seasonalAppearance: defaultDjCarlosSeasonAppearance,
   tracks: defaultDjCarlosTracks,
   upcomingRelease: {
     badge: "Exclusivo aqui",
@@ -1193,6 +1200,10 @@ export function normalizeDjCarlosPageConfig(
       safeTracks,
     ),
     rhythms,
+    seasonalAppearance: normalizeDjCarlosSeasonAppearance(
+      config.seasonalAppearance,
+      fallback.seasonalAppearance,
+    ),
     tracks: safeTracks,
     upcomingRelease: cleanUpcomingRelease(
       config.upcomingRelease,

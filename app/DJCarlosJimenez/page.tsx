@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
+import { DjCarlosSeasonPreview } from "@/components/dj-carlos-season-preview";
+import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
+import { activeDjCarlosSeason, djCarlosSeasonFromQuery } from "@/lib/dj-carlos-seasonal";
 import {
   DJ_CARLOS_LOGO_URL,
   normalizeDjCarlosPageConfig,
@@ -72,10 +75,14 @@ export default async function DjCarlosJimenezPage({
     ? await searchParams
     : {};
   const host = (headerStore.get("host") ?? "").toLowerCase();
+  const isLocalHost = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host);
+  const previewSeason = isLocalHost && process.env.NODE_ENV === "development"
+    ? djCarlosSeasonFromQuery(params.temporada)
+    : null;
   const localPreview = params.localPreview;
   const useProductionSnapshot =
-    (host.startsWith("127.0.0.1") || host.startsWith("localhost")) &&
-    (localPreview === "1" ||
+    isLocalHost &&
+    (previewSeason !== null || localPreview === "1" ||
       (Array.isArray(localPreview) && localPreview.includes("1")));
   const [initialConfig, initialVideoPlayCounts] = await Promise.all([
     useProductionSnapshot
@@ -84,11 +91,20 @@ export default async function DjCarlosJimenezPage({
     readDjCarlosVideoPlayCounts(),
   ]);
 
-  return (
+  const page = (
     <DjCarlosArtistPage
       initialConfig={initialConfig}
       initialVideoPlayCounts={initialVideoPlayCounts}
       logoUrl={DJ_CARLOS_LOGO_URL}
     />
+  );
+
+  if (previewSeason) return <DjCarlosSeasonPreview initialSeason={previewSeason}>{page}</DjCarlosSeasonPreview>;
+
+  const appearance = initialConfig.seasonalAppearance;
+  return (
+    <DjCarlosSeasonSurface theme={activeDjCarlosSeason(appearance)} snow={appearance.snow}>
+      {page}
+    </DjCarlosSeasonSurface>
   );
 }
