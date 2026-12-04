@@ -3,6 +3,7 @@ export type PublicArtistPageRoute = {
   name: string;
   slug: string;
   subdomain: string;
+  customDomain?: string;
 };
 
 const RESERVED_ROOT_SEGMENTS = new Set([
@@ -42,14 +43,17 @@ const RESERVED_ROOT_SEGMENTS = new Set([
   "workspace-v2-preview",
 ]);
 
-export const publicArtistPageRoutes = [
-  {
-    kind: "dj-carlos",
-    name: "DJ Carlos Jimenez",
-    slug: "DJCarlosJimenez",
-    subdomain: "djcarlosjimenez",
-  },
-] satisfies PublicArtistPageRoute[];
+export const djCarlosPublicRoute = {
+  kind: "dj-carlos",
+  name: "DJ Carlos Jimenez",
+  slug: "DJCarlosJimenez",
+  subdomain: "djcarlosjimenez",
+  customDomain: "djcarlosjimenez.com.mx",
+} satisfies PublicArtistPageRoute;
+
+export const publicArtistPageRoutes: readonly PublicArtistPageRoute[] = [
+  djCarlosPublicRoute,
+];
 
 const FIRST_LISTEN_BASE_DOMAIN = "firstlisten.net";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -64,7 +68,7 @@ export function normalizePublicHost(host: string | null | undefined) {
 }
 
 export function publicArtistHostFor(route: PublicArtistPageRoute) {
-  return `${route.subdomain}.${FIRST_LISTEN_BASE_DOMAIN}`;
+  return route.customDomain ?? `${route.subdomain}.${FIRST_LISTEN_BASE_DOMAIN}`;
 }
 
 export function publicArtistUrlFor(
@@ -83,9 +87,12 @@ export function findPublicArtistPageByHost(host: string | null | undefined) {
   if (!normalizedHost || LOCAL_HOSTS.has(normalizedHost)) return null;
 
   return (
-    publicArtistPageRoutes.find(
-      (route) => normalizedHost === publicArtistHostFor(route),
-    ) ?? null
+    publicArtistPageRoutes.find((route) => {
+      const firstListenHost = route.subdomain + "." + FIRST_LISTEN_BASE_DOMAIN;
+      return normalizedHost === firstListenHost ||
+        normalizedHost === route.customDomain ||
+        (route.customDomain && normalizedHost === "www." + route.customDomain);
+    }) ?? null
   );
 }
 

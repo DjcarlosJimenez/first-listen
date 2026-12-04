@@ -16,6 +16,7 @@ import { useParams, usePathname } from "next/navigation";
 import { Download, Share2, Smartphone } from "lucide-react";
 import type { InterfaceLocale } from "@/lib/catalog";
 import { firstListenBrandAsset } from "@/lib/first-listen-brand";
+import { findPublicArtistPageByHost } from "@/lib/public-artist-pages";
 import { useInterfaceLocale } from "@/lib/use-interface-locale";
 
 type BeforeInstallPromptEvent = Event & {
@@ -64,7 +65,6 @@ const ARTIST_INSTALL_INSTRUCTION_DELAY_MS = 2500;
 const UPDATE_REMINDER_MS = 10 * 60 * 1000;
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 const DJ_CARLOS_PATH_PREFIX = "/DJCarlosJimenez";
-const DJ_CARLOS_HOST = "djcarlosjimenez.firstlisten.net";
 const DJ_CARLOS_ICON_URL =
   "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4";
 const FIRST_LISTEN_ICON_URL = firstListenBrandAsset(
@@ -100,7 +100,7 @@ function isDjCarlosPath(pathname: string | null) {
 
 function isDjCarlosHost() {
   if (typeof window === "undefined") return false;
-  return window.location.hostname.toLocaleLowerCase("en-US") === DJ_CARLOS_HOST;
+  return findPublicArtistPageByHost(window.location.hostname)?.kind === "dj-carlos";
 }
 
 function isDjCarlosExperience(pathname: string | null) {

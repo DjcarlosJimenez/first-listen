@@ -25,6 +25,8 @@ const passThroughArtistHostPaths = [
   "/favicon.ico",
   "/icon.png",
   "/manifest.webmanifest",
+  "/api/app-version",
+  "/api/analytics/event",
   "/offline",
   "/service-worker.js",
 ];
@@ -34,7 +36,7 @@ function rewriteArtistHostRequest(request: NextRequest) {
   if (!route) return null;
 
   const path = request.nextUrl.pathname;
-  if (passThroughArtistHostPaths.some((prefix) => path.startsWith(prefix))) {
+  if (passThroughArtistHostPaths.some((prefix) => path === prefix || path.startsWith(prefix + "/"))) {
     return null;
   }
 

@@ -15,6 +15,7 @@ import {
   readDjCarlosVideoPlayCounts,
 } from "@/lib/dj-carlos-page-store";
 import {
+  djCarlosPublicRoute,
   findPublicArtistPageByHost,
   PUBLIC_ARTIST_HOST_HEADER,
   publicArtistUrlFor,
@@ -31,9 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     alternates: {
-      canonical: onArtistHost
-        ? publicArtistUrlFor(artistRoute)
-        : "https://www.firstlisten.net/DJCarlosJimenez",
+      canonical: publicArtistUrlFor(djCarlosPublicRoute),
     },
     title: "DJ Carlos Jimenez | First Listen",
     description:

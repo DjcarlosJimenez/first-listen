@@ -7,12 +7,13 @@ import {
 } from "@/lib/dj-carlos-page";
 import djCarlosProductionSnapshot from "@/lib/dj-carlos-page-production-snapshot.json";
 import { readDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
+import { djCarlosPublicRoute, publicArtistUrlFor } from "@/lib/public-artist-pages";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: {
-    canonical: "https://www.firstlisten.net/DJCarlosJimenez/enlaces",
+    canonical: publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]),
   },
   description: "Música, comunidad y plataformas oficiales de DJ Carlos Jimenez.",
   title: "Enlaces oficiales de DJ Carlos Jimenez | First Listen",

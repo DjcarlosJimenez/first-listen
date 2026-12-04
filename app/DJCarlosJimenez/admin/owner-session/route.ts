@@ -6,6 +6,7 @@ import {
   DJ_CARLOS_ADMIN_COOKIE_PATH,
   DJ_CARLOS_ADMIN_SESSION_MAX_AGE_SECONDS,
 } from "@/lib/dj-carlos-admin-auth";
+import { findPublicArtistPageByHost } from "@/lib/public-artist-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +14,9 @@ export const runtime = "nodejs";
 
 const canonicalOrigin = "https://www.firstlisten.net";
 
-function isArtistSubdomain(hostname: string) {
-  return hostname.toLowerCase() === "djcarlosjimenez.firstlisten.net";
-}
-
 export async function GET(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" && isArtistSubdomain(request.nextUrl.hostname)) {
+  if (process.env.NODE_ENV === "production" &&
+      findPublicArtistPageByHost(request.headers.get("host"))?.kind === "dj-carlos") {
     return NextResponse.redirect(
       new URL("/DJCarlosJimenez/admin/owner-session", canonicalOrigin),
     );

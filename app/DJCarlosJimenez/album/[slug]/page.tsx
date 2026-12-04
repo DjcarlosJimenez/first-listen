@@ -8,6 +8,7 @@ import {
   readDjCarlosVideoPlayCounts,
 } from "@/lib/dj-carlos-page-store";
 import {
+  djCarlosPublicRoute,
   findPublicArtistPageByHost,
   PUBLIC_ARTIST_HOST_HEADER,
   publicArtistUrlFor,
@@ -63,9 +64,7 @@ export async function generateMetadata({
 
   return {
     alternates: {
-      canonical: onArtistHost
-        ? publicArtistUrlFor(artistRoute, ["album", album.slug])
-        : `https://www.firstlisten.net/DJCarlosJimenez/album/${album.slug}`,
+      canonical: publicArtistUrlFor(djCarlosPublicRoute, ["album", album.slug]),
     },
     applicationName: "DJ Carlos Jimenez",
     appleWebApp: {
