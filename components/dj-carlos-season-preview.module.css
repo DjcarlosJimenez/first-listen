@@ -2,8 +2,6 @@
   position: relative;
 }
 
-.preview[data-dj-season-preview] { --dj-snow-top: 48px; }
-
 .toolbar {
   background: #0c1520;
   border-bottom: 1px solid #284157;
@@ -101,45 +99,186 @@
 
 .preview[data-dj-season="navidad"] > :global(.djcx-page) {
   background:
-    radial-gradient(ellipse at 50% 9rem, #1c345e 0%, transparent 40rem),
-    radial-gradient(ellipse at 0 27rem, #143c38 0%, transparent 33rem),
-    radial-gradient(ellipse at 110% 39rem, #451f29 0%, transparent 36rem),
-    linear-gradient(180deg, #071528 0, #050e19 70rem, #04070e 100%);
+    radial-gradient(ellipse at 50% 11rem, #23466b 0%, transparent 45rem),
+    radial-gradient(ellipse at 0 36rem, #123239 0%, transparent 41rem),
+    radial-gradient(ellipse at 100% 59rem, #321b33 0%, transparent 40rem),
+    repeating-linear-gradient(164deg, #080e1c 0, #0f2034 40rem, #080e1c 85rem);
 }
 
 .preview[data-dj-season="navidad"] :global(.djcx-hero) {
   background:
-    radial-gradient(ellipse at 100% 12%, #73343a60, transparent 43%),
-    radial-gradient(ellipse at 86% 72%, #1c4a7280, transparent 58%),
-    radial-gradient(ellipse at 8% 105%, #7cc8ce44, transparent 55%),
-    linear-gradient(145deg, #112f40b3, #151c3ca6 62%, #4b222950);
-  border-block-end: 1px solid #90cfe736;
-  border-radius: 0 0 26px 26px;
+    radial-gradient(ellipse at 34% -20%, #1e4978 0, transparent 55%),
+    radial-gradient(ellipse at 96% 84%, #34212e 0, transparent 52%),
+    radial-gradient(ellipse at 3% 108%, #1e4751 0, transparent 50%),
+    linear-gradient(125deg, #0d1d33, #101423 73%);
+  border: 1px solid #83b9df3d;
+  border-block-end-color: #92d2fa61;
+  border-radius: 0 0 28px 28px;
+  box-shadow: 0 24px 70px #050a1480, 0 1px 28px #72c7ff20;
   isolation: isolate;
+  overflow: clip;
+  padding-block-start: clamp(48px, 6vw, 82px);
   position: relative;
 }
 
-.preview[data-dj-season="navidad"] :global(.djcx-hero)::before,
-.preview[data-dj-season="navidad"] :global(.djcx-hero)::after {
-  bottom: 0;
+.preview[data-dj-season="navidad"] :global(.djcx-hero-copy),
+.preview[data-dj-season="navidad"] :global(.djcx-identity-stage) {
+  position: relative;
+  z-index: 1;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero-copy) {
+  text-shadow: 0 2px 8px #060d1c;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-hero-copy h1) {
+  filter: drop-shadow(0 2px 7px #050e18b3);
+  text-shadow: none;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-portrait-stage) {
+  border-color: #c4e6ff9e;
+  box-shadow: 0 0 0 2px #253e59, 0 8px 32px #071223b3, inset 0 0 12px #b8e8ff40;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-logo-stage > img) {
+  visibility: hidden;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-logo-stage)::after {
+  background: url("/artist/dj-carlos-jimenez/navidad/logo-trineo.webp") center / contain no-repeat;
   content: "";
-  height: clamp(80px, 20vw, 154px);
+  inset: 0;
   pointer-events: none;
   position: absolute;
-  width: min(46%, 360px);
-  z-index: -1;
 }
 
-.preview[data-dj-season="navidad"] :global(.djcx-hero)::before {
-  background: linear-gradient(145deg, #91d8e58c, #173e51 64%, transparent 98%);
-  clip-path: polygon(0 15%, 6% 35%, 2% 35%, 11% 55%, 7% 55%, 16% 74%, 29% 38%, 39% 57%, 35% 57%, 45% 79%, 55% 50%, 66% 76%, 62% 76%, 73% 93%, 100% 100%, 0 100%);
-  left: 0;
+.christmasSky {
+  display: none;
 }
 
-.preview[data-dj-season="navidad"] :global(.djcx-hero)::after {
-  background: linear-gradient(225deg, #b1dff285, #142746 66%, transparent 98%);
-  clip-path: polygon(0 100%, 29% 87%, 44% 61%, 57% 86%, 64% 71%, 60% 71%, 73% 44%, 69% 44%, 82% 13%, 93% 42%, 89% 42%, 100% 61%, 100% 100%);
+.preview[data-dj-season="navidad"] .christmasSky {
+  background-image:
+    radial-gradient(circle at 8% 41%, #f3faff 0 .8px, transparent 1.8px),
+    radial-gradient(circle at 16% 68%, #8bd2ff 0 .7px, transparent 2px),
+    radial-gradient(circle at 25% 43%, #e2f2ff 0 1.1px, transparent 2.6px),
+    radial-gradient(circle at 36% 76%, #bae1ff 0 .7px, transparent 1.6px),
+    radial-gradient(circle at 47% 32%, #f7eddb 0 1px, transparent 2px),
+    radial-gradient(circle at 54% 58%, #b9e9ff 0 .9px, transparent 2px),
+    radial-gradient(circle at 62% 27%, #eeeefa 0 .6px, transparent 1.9px),
+    radial-gradient(circle at 69% 55%, #c1e4ff 0 1px, transparent 2px),
+    radial-gradient(circle at 82% 72%, #b7d7ff 0 .9px, transparent 2px),
+    radial-gradient(circle at 87% 26%, #f4e5c3 0 1.1px, transparent 2.5px),
+    radial-gradient(circle at 96% 44%, #e8f7ff 0 .7px, transparent 1.8px);
+  display: block;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  position: absolute;
+}
+
+.christmasSky::before,
+.christmasSky::after {
+  aspect-ratio: 720 / 732;
+  background: url("/artist/dj-carlos-jimenez/navidad/pinos-nevados.webp") bottom center / contain no-repeat;
+  content: "";
+  inset-block-end: -4%;
+  position: absolute;
+  width: clamp(155px, 24%, 275px);
+}
+
+.christmasSky::before {
+  inset-inline-start: -5%;
+  opacity: .72;
+}
+
+.christmasSky::after {
+  inset-inline-end: -4%;
+  inset-block-end: -8%;
+  opacity: .94;
+  transform: scaleX(-1);
+}
+
+.lightString {
+  --sag: clamp(21px, 3.7vw, 41px);
+  border-block-end: 1px solid #8f9babb3;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  height: var(--sag);
+  inset-block-start: 4px;
+  inset-inline-start: var(--string-start);
+  position: absolute;
+  width: 35%;
+  z-index: 1;
+}
+
+.lightBulb {
+  animation: glow 5s ease-in-out var(--glow-delay) infinite;
+  background: radial-gradient(circle at 34% 35%, #fffce6, currentColor 49% 100%);
+  border-radius: 45% 45% 64% 64%;
+  box-shadow: 0 0 6px 1px currentColor, 0 0 16px 3px currentColor;
+  height: 9px;
+  inset-block-start: calc(var(--drop) * var(--sag));
+  inset-inline-start: var(--bulb-position);
+  position: absolute;
+  transform: translate(-50%, 1px);
+  width: 5px;
+}
+
+.lightBulb::before {
+  background: #748190;
+  border-radius: 1px;
+  content: "";
+  height: 3px;
+  inset: -3px 0 auto;
+  position: absolute;
+}
+
+@keyframes glow {
+  0%, 100% { opacity: .72; }
+  48% { opacity: 1; }
+}
+
+.meteor {
+  animation: shoot 13s linear var(--meteor-delay) infinite;
+  background: linear-gradient(90deg, transparent, #a9d4f84d 48%, #d5f2ff 92%, #fff);
+  border-radius: 99px;
+  height: 2px;
+  inset-block-start: var(--meteor-top);
+  inset-inline-start: var(--meteor-left);
+  opacity: 0;
+  position: absolute;
+  width: clamp(46px, 9vw, 126px);
+}
+
+.meteor::after {
+  background: #fffaf5;
+  border-radius: 50%;
+  box-shadow: 0 0 7px 2px #b8ecff;
+  content: "";
+  height: 4px;
+  position: absolute;
   right: 0;
+  top: -1px;
+  width: 4px;
+}
+
+@keyframes shoot {
+  0%, 8%, 100% { opacity: 0; }
+  0% { transform: translate3d(-30px, -15px, 0) rotate(21deg); }
+  2% { opacity: 1; }
+  8%, 100% { transform: translate3d(100px, 34px, 0) rotate(21deg); }
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-section-heading) {
+  background: linear-gradient(90deg, #70bde465, #ffe0a941 29%, transparent 77%) left bottom / 100% 1px no-repeat;
+  padding-block-end: 8px;
+}
+
+.preview[data-dj-season="navidad"] :global(.djcx-album-panel),
+.preview[data-dj-season="navidad"] :global(.djcx-upcoming-card),
+.preview[data-dj-season="navidad"] :global(.djcx-install-panel) {
+  border-color: #94c6e640;
+  box-shadow: inset 0 1px 0 #d5edff1c, 0 10px 30px #03070d36;
 }
 
 .preview[data-dj-season="aniversario"] > :global(.djcx-page) {
@@ -156,57 +295,67 @@
 }
 
 .snowfall {
-  bottom: auto;
-  height: min(78rem, 150svh);
-  inset: var(--dj-snow-top, 0px) 0 auto;
-  mask-image: linear-gradient(180deg, transparent, #000 10% 74%, transparent);
+  inset: 0;
+  mask-image: linear-gradient(180deg, #0009, #000 12% 93%, #000b);
   overflow: clip;
   pointer-events: none;
-  position: absolute;
+  position: fixed;
   z-index: 2;
 }
 
 .snowfall > div {
   animation: drift var(--speed) linear infinite;
   background-repeat: repeat;
-  inset: calc(-1 * var(--tile-height)) -16px 0;
+  inset: calc(-1 * var(--tile-height)) -24px 0;
   position: absolute;
 }
 
 .nearSnow {
-  --speed: 23s;
-  --tile-height: 270px;
-  --wind: 15px;
+  --speed: 12s;
+  --tile-height: 286px;
+  --wind: 16px;
   background-image:
-    radial-gradient(circle at 29px 25px, #ffffffcf 0 1.6px, transparent 2.6px),
-    radial-gradient(circle at 146px 128px, #e2f4ffcb 0 1.3px, transparent 2.2px),
-    radial-gradient(circle at 217px 231px, #f7faffb3 0 1px, transparent 2.3px);
-  background-size: 263px var(--tile-height);
+    radial-gradient(circle at 40px 23px, #fff 0 1.55px, #dff1ff85 2px, transparent 3.6px),
+    radial-gradient(circle at 177px 76px, #e5f3ffd9 0 1.5px, transparent 2.7px),
+    radial-gradient(circle at 80px 158px, #f5fbffeb 0 1.9px, #d3eeff63 2.4px, transparent 4px),
+    radial-gradient(circle at 249px 195px, #f5faffd9 0 1.5px, transparent 2.6px),
+    radial-gradient(circle at 143px 255px, #fff 0 1.3px, transparent 2.3px);
+  background-size: 287px var(--tile-height);
 }
 
 .farSnow {
-  --speed: 31s;
-  --tile-height: 202px;
-  --wind: -12px;
+  --speed: 19s;
+  --tile-height: 242px;
+  --wind: -11px;
   background-image:
-    radial-gradient(circle at 60px 67px, #c8edffc9 0 1px, transparent 2.1px),
-    radial-gradient(circle at 177px 144px, #ebf9ffb8 0 1px, transparent 1.9px);
-  background-size: 209px var(--tile-height);
+    radial-gradient(circle at 26px 48px, #e9f5ffcc 0 1px, transparent 1.9px),
+    radial-gradient(circle at 122px 13px, #bddfffba 0 .9px, transparent 1.8px),
+    radial-gradient(circle at 182px 60px, #d9efffee 0 1.1px, transparent 2.1px),
+    radial-gradient(circle at 61px 109px, #eaf5ffb3 0 .85px, transparent 1.8px),
+    radial-gradient(circle at 145px 161px, #e0f3ffd1 0 1.25px, transparent 2.15px),
+    radial-gradient(circle at 33px 191px, #b7dcfdb3 0 .95px, transparent 1.9px),
+    radial-gradient(circle at 192px 224px, #f0f8ffd4 0 .85px, transparent 1.8px);
+  background-size: 219px var(--tile-height);
 }
 
 .distantSnow {
-  --speed: 40s;
-  --tile-height: 309px;
-  --wind: 7px;
+  --speed: 28s;
+  --tile-height: 174px;
+  --wind: 8px;
   background-image:
-    radial-gradient(circle at 97px 184px, #e6f7ff86 0 0.7px, transparent 1.4px),
-    radial-gradient(circle at 210px 281px, #d8efff80 0 0.8px, transparent 1.6px);
-  background-size: 229px var(--tile-height);
+    radial-gradient(circle at 77px 12px, #cbe8ff91 0 .65px, transparent 1.4px),
+    radial-gradient(circle at 159px 42px, #d8efff83 0 .75px, transparent 1.45px),
+    radial-gradient(circle at 24px 80px, #d4f0ffa0 0 .65px, transparent 1.35px),
+    radial-gradient(circle at 108px 114px, #dae8ff82 0 .8px, transparent 1.5px),
+    radial-gradient(circle at 47px 149px, #fff9 0 .55px, transparent 1.25px),
+    radial-gradient(circle at 180px 160px, #d2eeff98 0 .7px, transparent 1.4px);
+  background-size: 204px var(--tile-height);
 }
 
 @keyframes drift {
   from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(var(--wind), var(--tile-height), 0); }
+  50% { transform: translate3d(var(--wind), calc(var(--tile-height) / 2), 0); }
+  to { transform: translate3d(0, var(--tile-height), 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -251,12 +400,74 @@
   100% { opacity: .98; transform: scale(1); }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 15px; }
   .fields > .field, .dates { grid-column: 1 / -1; }
-  .distantSnow { display: none; }
+
+  .preview[data-dj-season="navidad"] :global(.djcx-hero) {
+    padding-block-start: 49px;
+  }
+
+  .christmasSky::before,
+  .christmasSky::after { width: 142px; }
+
+  .christmasSky::before { inset-inline-start: -43px; opacity: .42; }
+  .christmasSky::after { inset-inline-end: -35px; opacity: .76; }
+
+  .lightString {
+    --sag: 23px;
+    inset-block-start: 3px;
+    inset-inline-start: -2%;
+    width: 52%;
+  }
+
+  .lightString:nth-of-type(2) { display: none; }
+  .lightString:nth-of-type(3) { inset-inline-start: 50%; }
+  .lightBulb { height: 7px; width: 4px; }
+  .lightBulb:nth-child(even) { display: none; }
+  .distantSnow { opacity: .58; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snowfall, .snowfall > div { animation: none; display: none; }
+  .snowfall { display: none; }
+  .lightBulb { animation: none; opacity: .86; }
+  .meteor { display: none; }
+}
+
+
+.greeting {
+  align-content: center;
+  background:
+    radial-gradient(ellipse at 22% 100%, #2d2838, transparent 60%),
+    linear-gradient(125deg, #142a43, #111827);
+  color: #fff5df;
+  display: grid;
+  gap: 7px;
+  inset: 0;
+  justify-items: center;
+  padding: 8px;
+  position: absolute;
+}
+
+.greeting > strong {
+  color: #fff5df;
+  font-size: clamp(17px, 2.5vw, 24px);
+  line-height: 1.1;
+}
+
+.greeting > button {
+  background: #243751;
+  border: 1px solid #bad1e266;
+  border-radius: 8px;
+  color: #eef8ff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
+.greeting > button:focus-visible {
+  outline: 2px solid #9bdbff;
+  outline-offset: 2px;
 }

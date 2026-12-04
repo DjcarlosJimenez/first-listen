@@ -1,15 +1,20 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { DjCarlosGreetingEnabled } from "./use-dj-carlos-greeting";
 import type { DjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import styles from "./dj-carlos-season-preview.module.css";
 
 export function DjCarlosSeasonSurface({
   theme,
   snow,
+  greeting,
   toolbar,
   children,
 }: {
   theme: DjCarlosSeason;
   snow: boolean;
+  greeting: boolean;
   toolbar?: ReactNode;
   children: ReactNode;
 }) {
@@ -31,7 +36,9 @@ export function DjCarlosSeasonSurface({
           <div className={styles.distantSnow} />
         </div>
       )}
-      {children}
+      <DjCarlosGreetingEnabled.Provider value={theme === "navidad" && greeting}>
+        {children}
+      </DjCarlosGreetingEnabled.Provider>
     </div>
   );
 }

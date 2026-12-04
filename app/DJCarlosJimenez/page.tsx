@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
+import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonPreview } from "@/components/dj-carlos-season-preview";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
 import { activeDjCarlosSeason, djCarlosSeasonFromQuery } from "@/lib/dj-carlos-seasonal";
@@ -91,8 +92,11 @@ export default async function DjCarlosJimenezPage({
     readDjCarlosVideoPlayCounts(),
   ]);
 
+  const appearance = initialConfig.seasonalAppearance;
+  const season = activeDjCarlosSeason(appearance);
   const page = (
     <DjCarlosArtistPage
+      heroDecoration={previewSeason || season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
       initialConfig={initialConfig}
       initialVideoPlayCounts={initialVideoPlayCounts}
       logoUrl={DJ_CARLOS_LOGO_URL}
@@ -101,9 +105,8 @@ export default async function DjCarlosJimenezPage({
 
   if (previewSeason) return <DjCarlosSeasonPreview initialSeason={previewSeason}>{page}</DjCarlosSeasonPreview>;
 
-  const appearance = initialConfig.seasonalAppearance;
   return (
-    <DjCarlosSeasonSurface theme={activeDjCarlosSeason(appearance)} snow={appearance.snow}>
+    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={appearance.greeting}>
       {page}
     </DjCarlosSeasonSurface>
   );

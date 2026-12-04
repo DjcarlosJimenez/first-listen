@@ -9,6 +9,7 @@ export type DjCarlosSeason = keyof typeof djCarlosSeasons;
 export type DjCarlosSeasonAppearance = {
   theme: DjCarlosSeason;
   snow: boolean;
+  greeting: boolean;
   start: string;
   end: string;
 };
@@ -16,6 +17,7 @@ export type DjCarlosSeasonAppearance = {
 export const defaultDjCarlosSeasonAppearance: DjCarlosSeasonAppearance = {
   theme: "navidad",
   snow: true,
+  greeting: true,
   start: "2026-11-29",
   end: "2027-01-06",
 };
@@ -55,6 +57,7 @@ export function normalizeDjCarlosSeasonAppearance(
   return {
     theme: (typeof stored.theme === "string" && djCarlosSeasonFromQuery(stored.theme)) || fallback.theme,
     snow: typeof stored.snow === "boolean" ? stored.snow : fallback.snow,
+    greeting: typeof stored.greeting === "boolean" ? stored.greeting : fallback.greeting,
     start: cleanScheduleDate(stored.start, fallback.start),
     end: cleanScheduleDate(stored.end, fallback.end),
   };

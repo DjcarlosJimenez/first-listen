@@ -20,6 +20,7 @@ export function DjCarlosSeasonPreview({
 }) {
   const [season, setSeason] = useState(initialSeason);
   const [snow, setSnow] = useState(true);
+  const [greeting, setGreeting] = useState(true);
   const [scheduled, setScheduled] = useState(false);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -41,7 +42,7 @@ export function DjCarlosSeasonPreview({
   const inSeason = !testSchedule || (!invalidDates && seasonIsScheduledFor(day, start, end));
   const active = inSeason ? season : "original";
   return (
-    <DjCarlosSeasonSurface theme={active} snow={snow} toolbar={
+    <DjCarlosSeasonSurface theme={active} snow={snow} greeting={greeting} toolbar={
       <aside className={styles.toolbar} aria-label="Controles de la vista previa de temporada">
         <details className={styles.settings}>
           <summary>
@@ -62,10 +63,16 @@ export function DjCarlosSeasonPreview({
               </select>
             </label>
             {season === "navidad" && (
-              <label className={styles.check}>
-                <input type="checkbox" checked={snow} onChange={(event) => setSnow(event.target.checked)} />
-                Nieve ligera
-              </label>
+              <>
+                <label className={styles.check}>
+                  <input type="checkbox" checked={snow} onChange={(event) => setSnow(event.target.checked)} />
+                  Nieve durante el desplazamiento
+                </label>
+                <label className={styles.check}>
+                  <input type="checkbox" checked={greeting} onChange={(event) => setGreeting(event.target.checked)} />
+                  Saludo navideño antes de la música
+                </label>
+              </>
             )}
             {season !== "original" && (
               <label className={styles.check}>

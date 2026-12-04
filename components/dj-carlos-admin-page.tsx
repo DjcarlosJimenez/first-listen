@@ -2475,6 +2475,16 @@ export function DjCarlosAdminPage({
               Nieve y acumulación en los botones
             </label>
           )}
+          {config.seasonalAppearance.theme === "navidad" && (
+            <label className="djcx-admin-toggle">
+              <input
+                type="checkbox"
+                checked={config.seasonalAppearance.greeting}
+                onChange={(event) => updateSeasonalAppearance({ greeting: event.target.checked })}
+              />
+              Saludo navideño antes de la música
+            </label>
+          )}
           {config.seasonalAppearance.theme !== "original" && <>
             <label>
               Desde
