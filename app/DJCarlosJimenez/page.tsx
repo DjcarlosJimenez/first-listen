@@ -4,6 +4,7 @@ import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonPreview } from "@/components/dj-carlos-season-preview";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
+import { djCarlosPwaMetadataIcons, readDjCarlosPwaSeason } from "@/lib/dj-carlos-manifest";
 import { activeDjCarlosSeason, djCarlosSeasonFromQuery } from "@/lib/dj-carlos-seasonal";
 import {
   DJ_CARLOS_LOGO_URL,
@@ -46,22 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: "DJ Carlos",
       statusBarStyle: "black-translucent",
     },
-    icons: {
-      icon: [
-        {
-          url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
-          sizes: "192x192",
-          type: "image/png",
-        },
-      ],
-      apple: [
-        {
-          url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
-          sizes: "192x192",
-          type: "image/png",
-        },
-      ],
-    },
+    icons: djCarlosPwaMetadataIcons(await readDjCarlosPwaSeason(artistHost)),
   };
 }
 

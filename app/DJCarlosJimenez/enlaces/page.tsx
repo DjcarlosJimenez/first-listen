@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { ArtistLinkHubPage } from "@/components/artist-link-hub";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
-import { DJ_CARLOS_MANIFEST_ICON_URL } from "@/lib/dj-carlos-manifest";
+import { djCarlosPwaMetadataIcons, readDjCarlosPwaSeason } from "@/lib/dj-carlos-manifest";
 import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import {
   DJ_CARLOS_LOGO_URL,
@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerStore = await headers();
-  const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"));
+  const host = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
+  const officialSite = isDjCarlosOfficialHost(host);
   return {
     alternates: { canonical: publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]) },
     description: "Música, comunidad y plataformas oficiales de DJ Carlos Jimenez.",
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(officialSite ? {
       applicationName: "DJ Carlos Jimenez",
       appleWebApp: { capable: true, title: "DJ Carlos", statusBarStyle: "black-translucent" },
-      icons: { icon: DJ_CARLOS_MANIFEST_ICON_URL, apple: DJ_CARLOS_MANIFEST_ICON_URL },
+      icons: djCarlosPwaMetadataIcons(await readDjCarlosPwaSeason(host)),
       manifest: "/manifest.webmanifest",
     } : {}),
   };

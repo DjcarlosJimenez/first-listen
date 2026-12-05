@@ -207,24 +207,30 @@ async function ensureDjCarlosPreviewClipsBucket() {
   return supabase;
 }
 
-export async function readDjCarlosPageConfig(
-  fallback: DjCarlosPageConfig = defaultDjCarlosPageConfig,
-) {
-  let config = fallback;
-
+async function readStoredDjCarlosPageConfig(fallback: DjCarlosPageConfig) {
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase.storage
       .from(DJ_CARLOS_STORAGE_BUCKET)
       .download(DJ_CARLOS_CONFIG_PATH);
-
     if (!error && data) {
-      config = normalizeDjCarlosPageConfig(JSON.parse(await data.text()), fallback);
+      return normalizeDjCarlosPageConfig(JSON.parse(await data.text()), fallback);
     }
   } catch {
-    config = fallback;
+    return fallback;
   }
+  return fallback;
+}
 
+export async function readDjCarlosSeasonAppearance() {
+  const config = await readStoredDjCarlosPageConfig(defaultDjCarlosPageConfig);
+  return config.seasonalAppearance;
+}
+
+export async function readDjCarlosPageConfig(
+  fallback: DjCarlosPageConfig = defaultDjCarlosPageConfig,
+) {
+  const config = await readStoredDjCarlosPageConfig(fallback);
   try {
     const signals = await readDjCarlosUpcomingSignals(
       config.upcomingRelease.signals,

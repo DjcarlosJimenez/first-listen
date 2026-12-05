@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
+import { djCarlosPwaMetadataIcons, readDjCarlosPwaSeason } from "@/lib/dj-carlos-manifest";
 import { DJ_CARLOS_LOGO_URL } from "@/lib/dj-carlos-page";
 import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import {
@@ -28,23 +29,6 @@ function wantsLocalPreview(
   return Array.isArray(value) ? value.includes("1") : value === "1";
 }
 
-const artistIcons = {
-  apple: [
-    {
-      sizes: "192x192",
-      type: "image/png",
-      url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
-    },
-  ],
-  icon: [
-    {
-      sizes: "192x192",
-      type: "image/png",
-      url: "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4",
-    },
-  ],
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -61,9 +45,8 @@ export async function generateMetadata({
   }
 
   const headerStore = await headers();
-  const artistRoute = findPublicArtistPageByHost(
-    headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"),
-  );
+  const host = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
+  const artistRoute = findPublicArtistPageByHost(host);
   const onArtistHost = artistRoute?.kind === "dj-carlos";
 
   return {
@@ -77,7 +60,7 @@ export async function generateMetadata({
       title: "DJ Carlos",
     },
     description: album.description,
-    icons: artistIcons,
+    icons: djCarlosPwaMetadataIcons(await readDjCarlosPwaSeason(host, config.seasonalAppearance)),
     manifest: onArtistHost ? "/manifest.webmanifest" : "/DJCarlosJimenez/manifest.webmanifest",
     title: `${album.title} | DJ Carlos Jimenez`,
   };

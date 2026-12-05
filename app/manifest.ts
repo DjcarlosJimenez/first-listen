@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { createDjCarlosManifest } from "@/lib/dj-carlos-manifest";
+import { createDjCarlosManifest, readDjCarlosPwaSeason } from "@/lib/dj-carlos-manifest";
 import { findPublicArtistPageByHost } from "@/lib/public-artist-pages";
 import { firstListenBrandAsset } from "@/lib/first-listen-brand";
 
@@ -8,9 +8,10 @@ export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const headerStore = await headers();
-  const artistRoute = findPublicArtistPageByHost(headerStore.get("host"));
+  const host = headerStore.get("host");
+  const artistRoute = findPublicArtistPageByHost(host);
   if (artistRoute?.kind === "dj-carlos") {
-    return createDjCarlosManifest({ rootScope: true });
+    return createDjCarlosManifest({ rootScope: true, season: await readDjCarlosPwaSeason(host) });
   }
 
   return {

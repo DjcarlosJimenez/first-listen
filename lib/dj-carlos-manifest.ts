@@ -1,15 +1,57 @@
 import type { MetadataRoute } from "next";
 
 import { DJ_CARLOS_LOGO_URL } from "@/lib/dj-carlos-page";
+import { readDjCarlosSeasonAppearance } from "@/lib/dj-carlos-page-store";
+import {
+  activeDjCarlosSeason,
+  type DjCarlosSeason,
+  type DjCarlosSeasonAppearance,
+} from "@/lib/dj-carlos-seasonal";
+import { isDjCarlosOfficialHost } from "@/lib/public-artist-pages";
 
 const DJ_CARLOS_ICON_192_URL = "/artist/dj-carlos-jimenez/icon-192.png?v=blue-20261114-pwa4";
 const DJ_CARLOS_ICON_512_URL = "/artist/dj-carlos-jimenez/icon-512.png?v=blue-20261114-pwa4";
 
+const christmasIconBase = "/artist/dj-carlos-jimenez/navidad";
+
+function djCarlosIconUrls(season: DjCarlosSeason) {
+  if (season === "navidad") {
+    return {
+      icon192: christmasIconBase + "/pwa-icon-192-v1.png",
+      icon512: christmasIconBase + "/pwa-icon-512-v1.png",
+      maskable192: christmasIconBase + "/pwa-maskable-192-v1.png",
+      maskable512: christmasIconBase + "/pwa-maskable-512-v1.png",
+    };
+  }
+  return {
+    icon192: DJ_CARLOS_ICON_192_URL,
+    icon512: DJ_CARLOS_ICON_512_URL,
+    maskable192: DJ_CARLOS_ICON_192_URL,
+    maskable512: DJ_CARLOS_ICON_512_URL,
+  };
+}
+
+export async function readDjCarlosPwaSeason(
+  host: string | null,
+  appearance?: DjCarlosSeasonAppearance,
+): Promise<DjCarlosSeason> {
+  if (!isDjCarlosOfficialHost(host)) return "original";
+  return activeDjCarlosSeason(appearance ?? await readDjCarlosSeasonAppearance());
+}
+
+export function djCarlosPwaMetadataIcons(season: DjCarlosSeason) {
+  const icon = { url: djCarlosIconUrls(season).icon192, sizes: "192x192", type: "image/png" };
+  return { apple: [{ ...icon, rel: "apple-touch-icon" }], icon: [icon] };
+}
+
 export function createDjCarlosManifest({
   rootScope = false,
+  season = "original",
 }: {
   rootScope?: boolean;
+  season?: DjCarlosSeason;
 } = {}): MetadataRoute.Manifest {
+  const { icon192, icon512, maskable192, maskable512 } = djCarlosIconUrls(season);
   const startUrl = rootScope ? "/" : "/DJCarlosJimenez";
   const scope = rootScope ? "/" : "/DJCarlosJimenez";
   const id = rootScope ? "/" : "/DJCarlosJimenez";
@@ -26,25 +68,25 @@ export function createDjCarlosManifest({
       {
         purpose: "any",
         sizes: "192x192",
-        src: DJ_CARLOS_ICON_192_URL,
+        src: icon192,
         type: "image/png",
       },
       {
         purpose: "any",
         sizes: "512x512",
-        src: DJ_CARLOS_ICON_512_URL,
+        src: icon512,
         type: "image/png",
       },
       {
         purpose: "maskable",
         sizes: "192x192",
-        src: DJ_CARLOS_ICON_192_URL,
+        src: maskable192,
         type: "image/png",
       },
       {
         purpose: "maskable",
         sizes: "512x512",
-        src: DJ_CARLOS_ICON_512_URL,
+        src: maskable512,
         type: "image/png",
       },
     ],
@@ -57,7 +99,7 @@ export function createDjCarlosManifest({
         form_factor: "narrow",
         label: "DJ Carlos Jimenez",
         sizes: "512x512",
-        src: DJ_CARLOS_ICON_512_URL,
+        src: icon512,
         type: "image/png",
       },
     ],
@@ -67,7 +109,7 @@ export function createDjCarlosManifest({
         icons: [
           {
             sizes: "192x192",
-            src: DJ_CARLOS_ICON_192_URL,
+            src: icon192,
             type: "image/png",
           },
         ],
@@ -83,5 +125,4 @@ export function createDjCarlosManifest({
   };
 }
 
-export const DJ_CARLOS_MANIFEST_ICON_URL = DJ_CARLOS_ICON_192_URL;
 export const DJ_CARLOS_MANIFEST_LOGO_URL = DJ_CARLOS_LOGO_URL;
