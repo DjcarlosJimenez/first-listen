@@ -1,23 +1,35 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ArtistLinkHubPage } from "@/components/artist-link-hub";
+import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
+import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
+import { DJ_CARLOS_MANIFEST_ICON_URL } from "@/lib/dj-carlos-manifest";
+import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import {
   DJ_CARLOS_LOGO_URL,
   normalizeDjCarlosPageConfig,
 } from "@/lib/dj-carlos-page";
 import djCarlosProductionSnapshot from "@/lib/dj-carlos-page-production-snapshot.json";
 import { readDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
-import { djCarlosPublicRoute, publicArtistUrlFor } from "@/lib/public-artist-pages";
+import { djCarlosPublicRoute, isDjCarlosOfficialHost, PUBLIC_ARTIST_HOST_HEADER, publicArtistUrlFor } from "@/lib/public-artist-pages";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]),
-  },
-  description: "Música, comunidad y plataformas oficiales de DJ Carlos Jimenez.",
-  title: "Enlaces oficiales de DJ Carlos Jimenez | First Listen",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const headerStore = await headers();
+  const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"));
+  return {
+    alternates: { canonical: publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]) },
+    description: "Música, comunidad y plataformas oficiales de DJ Carlos Jimenez.",
+    title: officialSite ? "Enlaces oficiales | DJ Carlos Jimenez" : "Enlaces oficiales de DJ Carlos Jimenez | First Listen",
+    ...(officialSite ? {
+      applicationName: "DJ Carlos Jimenez",
+      appleWebApp: { capable: true, title: "DJ Carlos", statusBarStyle: "black-translucent" },
+      icons: { icon: DJ_CARLOS_MANIFEST_ICON_URL, apple: DJ_CARLOS_MANIFEST_ICON_URL },
+      manifest: "/manifest.webmanifest",
+    } : {}),
+  };
+}
 
 export default async function DjCarlosLinksPage({
   searchParams,
@@ -36,7 +48,10 @@ export default async function DjCarlosLinksPage({
     ? normalizeDjCarlosPageConfig(djCarlosProductionSnapshot)
     : await readDjCarlosPageConfig();
 
-  return (
+  const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? host);
+  const appearance = config.seasonalAppearance;
+  const season = activeDjCarlosSeason(appearance);
+  const page = (
     <ArtistLinkHubPage
       accentColor="#2ee8ff"
       artistLogoUrl={config.identity.logoUrl || DJ_CARLOS_LOGO_URL}
@@ -44,8 +59,16 @@ export default async function DjCarlosLinksPage({
       artistPortraitUrl={
         config.identity.showPortrait ? config.identity.portraitUrl : undefined
       }
-      artistUrl="/DJCarlosJimenez"
+      artistUrl={officialSite ? "/" : "/DJCarlosJimenez"}
+      heroDecoration={officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
       links={config.platformLinks}
+      officialSite={officialSite}
     />
   );
+
+  return officialSite ? (
+    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={false} officialSite>
+      {page}
+    </DjCarlosSeasonSurface>
+  ) : page;
 }

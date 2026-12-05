@@ -1,0 +1,87 @@
+.panel {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-block-start: 16px;
+  padding: 11px 13px 12px;
+  border: 1px solid #82c7e65e;
+  border-radius: 14px;
+  background: linear-gradient(132deg, #132d43f5, #10172df7);
+  box-shadow: inset 0 1px #d5f3ff1f, 0 8px 24px #02091766;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: clamp(.9rem, 1.55vw, 1.025rem);
+  letter-spacing: -.015em;
+  line-height: 1.25;
+  color: #f2faff;
+}
+
+.actions, .platforms {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions {
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+.platforms:empty {
+  display: none;
+}
+
+.platforms span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #b6dfff32;
+  border-radius: 8px;
+  background: linear-gradient(#ffffff13, #070d198c);
+  color: #bde9ff;
+  font-size: 15px;
+}
+
+.platforms span[title="YouTube Music"] { color: #ff7392; }
+.platforms span[title="Spotify"] { color: #81efa5; }
+.platforms span[title="Apple Music"] { color: #ffa2b2; }
+.platforms span[title="Amazon Music"] { color: #84e5ff; }
+
+.actions a {
+  display: inline-flex;
+  min-height: 39px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #bcecff;
+  border-radius: 10px;
+  background: linear-gradient(168deg, #d1faff, #7ae1ff 49%, #76a7ee);
+  box-shadow: inset 0 1px #f4fdffcf, 0 3px #305e8c, 0 6px 16px #030a1760;
+  color: #061c2d;
+  font-size: .79rem;
+  font-weight: 850;
+  line-height: 1.15;
+  text-decoration: none;
+  text-shadow: none;
+}
+
+.actions a:hover { filter: brightness(1.1); }
+
+.actions a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    width: 100%;
+    margin-block-start: 14px;
+  }
+
+  .actions a { min-height: 44px; }
+}

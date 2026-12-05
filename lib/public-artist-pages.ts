@@ -67,6 +67,12 @@ export function normalizePublicHost(host: string | null | undefined) {
   return (host ?? "").split(":")[0]?.trim().toLocaleLowerCase("en-US") ?? "";
 }
 
+export function isDjCarlosOfficialHost(host: string | null | undefined) {
+  const hostname = normalizePublicHost(host);
+  const domain = djCarlosPublicRoute.customDomain;
+  return hostname === domain || hostname === "www." + domain;
+}
+
 export function publicArtistHostFor(route: PublicArtistPageRoute) {
   return route.customDomain ?? `${route.subdomain}.${FIRST_LISTEN_BASE_DOMAIN}`;
 }

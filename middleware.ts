@@ -2,9 +2,13 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { canAccessAdminRoute, hasOwnerAccess } from "@/lib/admin-access";
 import {
+  djCarlosPublicRoute,
   findPublicArtistPageByHost,
+  isDjCarlosOfficialHost,
+  normalizePublicHost,
   PUBLIC_ARTIST_HOST_HEADER,
   publicArtistSlugKey,
+  publicArtistUrlFor,
 } from "@/lib/public-artist-pages";
 
 const privatePaths = [
@@ -30,6 +34,26 @@ const passThroughArtistHostPaths = [
   "/offline",
   "/service-worker.js",
 ];
+
+const firstListenHosts = new Set(["firstlisten.net", "www.firstlisten.net"]);
+const legacyArtistLinkPaths = new Set(["/djcarlosjimenez/enlaces", "/djcarlosjimenez/escucha"]);
+
+function redirectLegacyArtistLinks(request: NextRequest) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+
+  const host = normalizePublicHost(request.headers.get("host"));
+  const path = request.nextUrl.pathname.toLowerCase().replace(/\/$/, "");
+  const onFirstListen = firstListenHosts.has(host);
+  const onLegacyArtistHost = !isDjCarlosOfficialHost(host) &&
+    findPublicArtistPageByHost(host)?.kind === "dj-carlos";
+  const isLegacyLink = (onFirstListen && (path === "/enlaces" || legacyArtistLinkPaths.has(path))) ||
+    (onLegacyArtistHost && (path === "/enlaces" || path === "/escucha" || legacyArtistLinkPaths.has(path)));
+  if (!isLegacyLink) return null;
+
+  const target = new URL(publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]));
+  target.search = request.nextUrl.search;
+  return NextResponse.redirect(target, 307);
+}
 
 function rewriteArtistHostRequest(request: NextRequest) {
   const route = findPublicArtistPageByHost(request.headers.get("host"));
@@ -66,6 +90,9 @@ function rewriteArtistHostRequest(request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
+  const legacyArtistLinks = redirectLegacyArtistLinks(request);
+  if (legacyArtistLinks) return legacyArtistLinks;
+
   const artistHostResponse = rewriteArtistHostRequest(request);
   if (artistHostResponse) return artistHostResponse;
 

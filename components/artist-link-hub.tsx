@@ -101,11 +101,13 @@ export function ArtistLinkHub({
   artistLogoUrl,
   artistUrl,
   links,
+  showFirstListen = true,
 }: {
   accentColor?: string;
   artistLogoUrl?: string;
   artistUrl: string;
   links: ArtistPlatformLinks;
+  showFirstListen?: boolean;
 }) {
   const facebookCommunityMessage = links.facebookCommunityMessage?.trim();
   const facebookItems: HubLink[] = links.facebook ? [{
@@ -267,13 +269,15 @@ export function ArtistLinkHub({
           items={customItems}
           title="Otras plataformas"
         />
-        <LinkGroup
-          description="Un espacio para descubrir música nueva y apoyar a creadores independientes."
-          eyebrow="DESCUBRE Y CONECTA"
-          featured
-          items={firstListenItems}
-          title="Explora FirstListen"
-        />
+        {showFirstListen && (
+          <LinkGroup
+            description="Un espacio para descubrir música nueva y apoyar a creadores independientes."
+            eyebrow="DESCUBRE Y CONECTA"
+            featured
+            items={firstListenItems}
+            title="Explora FirstListen"
+          />
+        )}
       </div>
     </section>
   );
@@ -285,14 +289,18 @@ export function ArtistLinkHubPage({
   artistName,
   artistPortraitUrl,
   artistUrl,
+  heroDecoration,
   links,
+  officialSite = false,
 }: {
   accentColor?: string;
   artistLogoUrl?: string;
   artistName: string;
   artistPortraitUrl?: string;
   artistUrl: string;
+  heroDecoration?: ReactNode;
   links: ArtistPlatformLinks;
+  officialSite?: boolean;
 }) {
   const style = accentColor
     ? { "--artist-link-accent": accentColor } as CSSProperties
@@ -302,10 +310,11 @@ export function ArtistLinkHubPage({
     <main className="artist-link-page" style={style}>
       <header className="artist-link-page-topbar">
         <Link href={artistUrl}><ArrowLeft size={17} /> Página del artista</Link>
-        <span>FIRST LISTEN</span>
-        <Link href="/paginas-de-artistas">Artistas</Link>
+        <span>{officialSite ? artistName : "FIRST LISTEN"}</span>
+        {!officialSite && <Link href="/paginas-de-artistas">Artistas</Link>}
       </header>
       <section className={`artist-link-page-hero${artistLogoUrl ? " artist-link-page-hero-branded" : ""}`}>
+        {heroDecoration}
         <div className="artist-link-page-copy">
           <span><Headphones size={15} /> CENTRO OFICIAL DE ENLACES</span>
           <h1 className={artistLogoUrl ? "artist-link-page-title-sr-only" : undefined}>{artistName}</h1>
@@ -338,6 +347,7 @@ export function ArtistLinkHubPage({
         artistLogoUrl={artistLogoUrl}
         artistUrl={artistUrl}
         links={links}
+        showFirstListen={!officialSite}
       />
       <footer className="artist-link-page-footer">
         <p>Los enlaces abren los perfiles oficiales del artista en cada plataforma.</p>

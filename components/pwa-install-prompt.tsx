@@ -16,7 +16,7 @@ import { useParams, usePathname } from "next/navigation";
 import { Download, Share2, Smartphone } from "lucide-react";
 import type { InterfaceLocale } from "@/lib/catalog";
 import { firstListenBrandAsset } from "@/lib/first-listen-brand";
-import { findPublicArtistPageByHost } from "@/lib/public-artist-pages";
+import { findPublicArtistPageByHost, isDjCarlosOfficialHost } from "@/lib/public-artist-pages";
 import { useInterfaceLocale } from "@/lib/use-interface-locale";
 
 type BeforeInstallPromptEvent = Event & {
@@ -103,6 +103,10 @@ function isDjCarlosHost() {
   return findPublicArtistPageByHost(window.location.hostname)?.kind === "dj-carlos";
 }
 
+function isOfficialArtistInstallHost() {
+  return typeof window !== "undefined" && isDjCarlosOfficialHost(window.location.hostname);
+}
+
 function isDjCarlosExperience(pathname: string | null) {
   return isDjCarlosPath(pathname) || isDjCarlosHost();
 }
@@ -142,6 +146,8 @@ function installPromptBrandFor(
 
   const artistPage = isDjCarlosExperience(pathname);
   if (artistPage) {
+    const officialSite = isOfficialArtistInstallHost();
+    const officialInstruction = "Agrega DJ Carlos a tu pantalla de inicio para abrir su página oficial en este dominio.";
     return {
       actionLabel: spanish ? "Instalar DJ Carlos" : "Install DJ Carlos",
       cardClassName: "pwa-install-card djcx-pwa-install-card",
@@ -155,10 +161,10 @@ function installPromptBrandFor(
             : "then Add to Home Screen for fast access to DJ Carlos."}
         </>
       ),
-      manualInstruction: spanish
+      manualInstruction: officialSite ? officialInstruction : spanish
         ? "Instala un acceso directo para entrar facil y rapido a la pagina de DJ Carlos."
         : "Install a shortcut for fast access to the DJ Carlos page.",
-      nativeInstruction: spanish
+      nativeInstruction: officialSite ? officialInstruction : spanish
         ? "Instala un acceso directo con el logo de DJ Carlos para entrar facil y rapido a su pagina."
         : "Install a shortcut with your logo to open DJ Carlos quickly.",
       title: spanish ? "Instalar DJ Carlos" : "Install DJ Carlos",
@@ -941,6 +947,7 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
 
   if (!visible) return null;
 
+  const officialSite = isOfficialArtistInstallHost();
   return (
     <div className="pwa-update-backdrop">
       <aside
@@ -953,7 +960,7 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
           <Download size={20} />
         </div>
         <div>
-          <strong>🚀 FirstListen tiene una actualización</strong>
+          <strong>{officialSite ? "DJ Carlos tiene una actualización" : "🚀 FirstListen tiene una actualización"}</strong>
           <span>
             Instala la versión más reciente y sus recursos visuales. En Android,
             el icono de inicio puede tardar un poco más en cambiar.
@@ -961,7 +968,7 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
         </div>
         <div className="pwa-update-actions">
           <button disabled={refreshing} onClick={refreshApp} type="button">
-            {refreshing ? "Actualizando..." : "Actualizar First Listen"}
+            {refreshing ? "Actualizando..." : officialSite ? "Actualizar DJ Carlos" : "Actualizar First Listen"}
           </button>
         </div>
       </aside>

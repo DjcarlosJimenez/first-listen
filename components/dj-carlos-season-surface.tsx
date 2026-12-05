@@ -9,12 +9,14 @@ export function DjCarlosSeasonSurface({
   theme,
   snow,
   greeting,
+  officialSite = false,
   toolbar,
   children,
 }: {
   theme: DjCarlosSeason;
   snow: boolean;
   greeting: boolean;
+  officialSite?: boolean;
   toolbar?: ReactNode;
   children: ReactNode;
 }) {
@@ -24,6 +26,7 @@ export function DjCarlosSeasonSurface({
   return (
     <div
       className={styles.preview}
+      data-dj-official={officialSite || undefined}
       data-dj-season={theme}
       data-dj-season-preview={Boolean(toolbar) || undefined}
       data-dj-snow-active={snowActive || undefined}

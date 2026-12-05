@@ -17,6 +17,7 @@ import {
 import {
   djCarlosPublicRoute,
   findPublicArtistPageByHost,
+  isDjCarlosOfficialHost,
   PUBLIC_ARTIST_HOST_HEADER,
   publicArtistUrlFor,
 } from "@/lib/public-artist-pages";
@@ -25,16 +26,17 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const headerStore = await headers();
-  const artistRoute = findPublicArtistPageByHost(
-    headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"),
-  );
+  const artistHost = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
+  const artistRoute = findPublicArtistPageByHost(artistHost);
   const onArtistHost = artistRoute?.kind === "dj-carlos";
 
   return {
     alternates: {
       canonical: publicArtistUrlFor(djCarlosPublicRoute),
     },
-    title: "DJ Carlos Jimenez | First Listen",
+    title: isDjCarlosOfficialHost(artistHost)
+      ? "DJ Carlos Jimenez | Página oficial"
+      : "DJ Carlos Jimenez | First Listen",
     description:
       "Pagina oficial de DJ Carlos Jimenez en First Listen, con reproductor, album, Top Ten y videos oficiales.",
     manifest: onArtistHost ? "/manifest.webmanifest" : "/DJCarlosJimenez/manifest.webmanifest",
@@ -91,6 +93,7 @@ export default async function DjCarlosJimenezPage({
     readDjCarlosVideoPlayCounts(),
   ]);
 
+  const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? host);
   const appearance = initialConfig.seasonalAppearance;
   const season = activeDjCarlosSeason(appearance);
   const page = (
@@ -99,13 +102,14 @@ export default async function DjCarlosJimenezPage({
       initialConfig={initialConfig}
       initialVideoPlayCounts={initialVideoPlayCounts}
       logoUrl={DJ_CARLOS_LOGO_URL}
+      officialSite={officialSite}
     />
   );
 
   if (previewSeason) return <DjCarlosSeasonPreview initialSeason={previewSeason}>{page}</DjCarlosSeasonPreview>;
 
   return (
-    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={appearance.greeting}>
+    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={appearance.greeting} officialSite={officialSite}>
       {page}
     </DjCarlosSeasonSurface>
   );

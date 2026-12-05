@@ -97,7 +97,7 @@
   margin: 0;
 }
 
-.preview[data-dj-season="navidad"] > :global(.djcx-page) {
+.preview[data-dj-season="navidad"] > :global(:is(.djcx-page, .artist-link-page)) {
   background:
     radial-gradient(ellipse at 50% 11rem, #23466b 0%, transparent 45rem),
     radial-gradient(ellipse at 0 36rem, #123239 0%, transparent 41rem),
@@ -141,16 +141,33 @@
   box-shadow: 0 0 0 2px #253e59, 0 8px 32px #071223b3, inset 0 0 12px #b8e8ff40;
 }
 
-.preview[data-dj-season="navidad"] :global(.djcx-logo-stage > img) {
+.preview[data-dj-season="navidad"] :global(:is(.djcx-logo-stage, .artist-link-page-logo) > img) {
   visibility: hidden;
 }
 
-.preview[data-dj-season="navidad"] :global(.djcx-logo-stage)::after {
+.preview[data-dj-season="navidad"] :global(:is(.djcx-logo-stage, .artist-link-page-logo))::after {
   background: url("/artist/dj-carlos-jimenez/navidad/logo-trineo.webp") center / contain no-repeat;
   content: "";
   inset: 0;
   pointer-events: none;
   position: absolute;
+}
+
+.preview[data-dj-season="navidad"] :global(.artist-link-page .artist-link-page-hero) {
+  background:
+    radial-gradient(ellipse at 24% 0, #25476b 0, transparent 58%),
+    radial-gradient(ellipse at 87% 94%, #382331 0, transparent 54%),
+    linear-gradient(126deg, #102538, #10142a);
+  isolation: isolate;
+  overflow: clip;
+  padding-block-start: max(54px, 4vw);
+  position: relative;
+}
+
+.preview[data-dj-season="navidad"] :global(.artist-link-page-copy),
+.preview[data-dj-season="navidad"] :global(.artist-link-page-identity) {
+  position: relative;
+  z-index: 1;
 }
 
 .christmasSky {
@@ -359,11 +376,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a[href="/DJCarlosJimenez/enlaces"])) {
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a:is([href="/enlaces"], [href="/DJCarlosJimenez/enlaces"]))) {
     position: relative;
   }
 
-  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a[href="/DJCarlosJimenez/enlaces"]))::after {
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > :is(button:first-child, a[href="#videos"], a:is([href="/enlaces"], [href="/DJCarlosJimenez/enlaces"])))::after {
     animation: settle 7s ease-out var(--snow-delay, 400ms) both;
     background:
       radial-gradient(ellipse 18% 71% at 31% 72%, #fff 0 57%, transparent 82%),
@@ -386,7 +403,7 @@
     --snow-width: 54px;
   }
 
-  .preview[data-dj-snow-active] :global(.djcx-hero-actions > a[href="/DJCarlosJimenez/enlaces"]) {
+  .preview[data-dj-snow-active] :global(.djcx-hero-actions > a:is([href="/enlaces"], [href="/DJCarlosJimenez/enlaces"])) {
     --snow-delay: 2100ms;
     --snow-start: 24%;
     --snow-width: 46px;
@@ -430,6 +447,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .snowfall { display: none; }
+  .preview[data-dj-official] .snowfall { display: block; opacity: .55; }
+  .preview[data-dj-official] .snowfall > div { animation: none; }
   .lightBulb { animation: none; opacity: .86; }
   .meteor { display: none; }
 }

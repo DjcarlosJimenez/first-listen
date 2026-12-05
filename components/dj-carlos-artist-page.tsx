@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowUpRight,
   Bell,
   Disc3,
   ExternalLink,
@@ -25,10 +26,13 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { FaAmazon } from "react-icons/fa";
+import { SiApplemusic, SiSpotify, SiYoutubemusic } from "react-icons/si";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
 import { useDjCarlosGreeting } from "./use-dj-carlos-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
+import platformStyles from "./dj-carlos-platform-links.module.css";
 import {
   DJ_CARLOS_PAGE_STORAGE_KEY,
   detectDjCarlosPlatform,
@@ -381,12 +385,14 @@ export function DjCarlosArtistPage({
   initialVideoPlayCounts = {},
   heroDecoration,
   logoUrl: fallbackLogoUrl,
+  officialSite = false,
 }: {
   initialConfig: DjCarlosPageConfig;
   initialAlbumSlug?: string;
   initialVideoPlayCounts?: DjCarlosVideoPlayCounts;
   heroDecoration?: ReactNode;
   logoUrl: string;
+  officialSite?: boolean;
 }) {
   const {
     cancelGreeting,
@@ -1704,13 +1710,39 @@ export function DjCarlosArtistPage({
               <Share2 size={17} />
               {isAlbumDetail ? "Compartir album" : "Compartir pagina"}
             </button>
-            {!isAlbumDetail && (
-              <Link href="/DJCarlosJimenez/enlaces">
+            {!isAlbumDetail && !officialSite && (
+              <Link href="/DJCarlosJimenez/enlaces" prefetch={false}>
                 <Headphones size={17} />
                 Enlaces oficiales
               </Link>
             )}
           </div>
+          {!isAlbumDetail && officialSite && (
+            <section aria-labelledby="dj-platform-links-title" className={platformStyles.panel}>
+              <h2 id="dj-platform-links-title">Escúchame en tu plataforma favorita</h2>
+              <div className={platformStyles.actions}>
+                <div aria-hidden="true" className={platformStyles.platforms}>
+                  {config.platformLinks.youtubeMusic && (
+                    <span title="YouTube Music"><SiYoutubemusic /> </span>
+                  )}
+                  {config.platformLinks.spotify && (
+                    <span title="Spotify"><SiSpotify /></span>
+                  )}
+                  {config.platformLinks.appleMusic && (
+                    <span title="Apple Music"><SiApplemusic /></span>
+                  )}
+                  {config.platformLinks.amazonMusic && (
+                    <span title="Amazon Music"><FaAmazon /></span>
+                  )}
+                </div>
+                <Link href="/enlaces">
+                  <Headphones size={17} aria-hidden="true" />
+                  Enlaces oficiales
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="djcx-identity-stage" aria-hidden="true">
