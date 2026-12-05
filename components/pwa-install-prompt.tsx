@@ -17,6 +17,7 @@ import { Download, Share2, Smartphone } from "lucide-react";
 import type { InterfaceLocale } from "@/lib/catalog";
 import { firstListenBrandAsset } from "@/lib/first-listen-brand";
 import { findPublicArtistPageByHost, isDjCarlosOfficialHost } from "@/lib/public-artist-pages";
+import officialStyles from "./dj-carlos-official-ui.module.css";
 import { useInterfaceLocale } from "@/lib/use-interface-locale";
 
 type BeforeInstallPromptEvent = Event & {
@@ -949,7 +950,7 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
 
   const officialSite = isOfficialArtistInstallHost();
   return (
-    <div className="pwa-update-backdrop">
+    <div className={officialSite ? "pwa-update-backdrop " + officialStyles.update : "pwa-update-backdrop"}>
       <aside
         aria-live="assertive"
         aria-modal="true"
@@ -957,13 +958,13 @@ function PwaUpdatePrompt({ visible }: { visible: boolean }) {
         role="alertdialog"
       >
         <div className="pwa-install-icon" aria-hidden="true">
-          <Download size={20} />
+          {officialSite ? <Image src={DJ_CARLOS_ICON_URL} width={48} height={48} alt="" /> : <Download size={20} />}
         </div>
         <div>
-          <strong>{officialSite ? "DJ Carlos tiene una actualización" : "🚀 FirstListen tiene una actualización"}</strong>
+          <strong>{officialSite ? "Nueva versión de DJ Carlos Jimenez" : "🚀 FirstListen tiene una actualización"}</strong>
           <span>
-            Instala la versión más reciente y sus recursos visuales. En Android,
-            el icono de inicio puede tardar un poco más en cambiar.
+            {officialSite ? "Actualiza la app para cargar los últimos cambios de tu página oficial." :
+              "Instala la versión más reciente y sus recursos visuales. En Android, el icono de inicio puede tardar un poco más en cambiar."}
           </span>
         </div>
         <div className="pwa-update-actions">

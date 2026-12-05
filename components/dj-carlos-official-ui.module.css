@@ -1,0 +1,173 @@
+.update:global(.pwa-update-backdrop) {
+  background: #030914d9;
+}
+
+.update :global(.pwa-update-card) {
+  border-color: #4a9abb;
+  background: radial-gradient(ellipse at 2% 0%, #193951, transparent 67%), #0b1526;
+  color: #f1f9ff;
+}
+
+.update :global(.pwa-install-icon) {
+  overflow: hidden;
+  background: #07111d;
+  border: 1px solid #62c1e56e;
+}
+
+.update :global(.pwa-update-card span) {
+  color: #b9cce0;
+}
+
+.update :global(.pwa-update-actions button:first-child) {
+  border-color: #a4ecff;
+  background: linear-gradient(125deg, #6be4ff, #99acff);
+  color: #061429;
+}
+
+.update :global(.pwa-update-actions button:focus-visible),
+.analytics :global(button:focus-visible),
+.albumBack:focus-visible {
+  outline: 2px solid #a4efff;
+  outline-offset: 4px;
+}
+
+.analytics:global(.artist-analytics-page) {
+  --stats-line: #83b9df36;
+  --stats-muted: #aebfd4;
+  --stats-accent: #6adfff;
+  --stats-surface: #101c30;
+  --stats-bars: linear-gradient(165deg, #75e7ff, #a59aff);
+  background: radial-gradient(circle at 10% 0, #173954, transparent 40%), #080f1e;
+  color: #f0f8ff;
+}
+
+.analytics :global(.artist-analytics-header a),
+.analytics :global(.artist-analytics-header > div > span),
+.analytics :global(.artist-analytics-metrics svg),
+.analytics :global(.artist-analytics-card-head svg),
+.analytics :global(.artist-analytics-breakdown em),
+.analytics :global(.artist-analytics-content-list > div > span),
+.analytics :global(.artist-analytics-note strong) {
+  color: var(--stats-accent);
+}
+
+.analytics :global(.artist-analytics-header p),
+.analytics :global(.artist-analytics-toolbar small),
+.analytics :global(.artist-analytics-metrics small),
+.analytics :global(.artist-analytics-card small),
+.analytics :global(.artist-analytics-empty),
+.analytics :global(.artist-analytics-devices span),
+.analytics :global(.artist-analytics-note span) {
+  color: var(--stats-muted);
+}
+
+.analytics :global(.artist-analytics-scope),
+.analytics :global(.artist-analytics-toolbar > div:last-child),
+.analytics :global(.artist-analytics-metrics article),
+.analytics :global(.artist-analytics-card),
+.analytics :global(.artist-analytics-note) {
+  border-color: var(--stats-line);
+  background: var(--stats-surface);
+  box-shadow: none;
+}
+
+.analytics :global(.artist-analytics-toolbar),
+.analytics :global(.artist-analytics-content-list > div) {
+  border-color: var(--stats-line);
+}
+
+.analytics :global(.artist-analytics-scope button),
+.analytics :global(.artist-analytics-toolbar button) {
+  color: var(--stats-muted);
+}
+
+.analytics :global(.artist-analytics-scope button.is-active),
+.analytics :global(.artist-analytics-toolbar button.is-active) {
+  background: var(--stats-bars);
+  color: #061429;
+}
+
+.analytics :global(.artist-analytics-devices > div),
+.analytics :global(.artist-analytics-breakdown i) {
+  background: #1c2a42;
+}
+
+.analytics :global(.artist-analytics-chart > div > span),
+.analytics :global(.artist-analytics-breakdown i b),
+.analytics :global(.artist-analytics-activity-card li > i) {
+  background: var(--stats-bars);
+}
+
+.analytics :global(.artist-analytics-activity-card li > i) {
+  box-shadow: 0 0 0 3px #5ed3ff26;
+}
+
+.analytics :global(.artist-analytics-error) {
+  background: #211e38;
+  color: #eff3ff;
+  border-color: #82a8da62;
+}
+
+.retry {
+  margin-inline-start: 10px;
+  border: 1px solid #a4edff80;
+  border-radius: 6px;
+  background: #19384b;
+  color: #eefaff;
+  padding: 5px 9px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.loading {
+  max-width: 1320px;
+  margin: 20px auto;
+  color: var(--stats-muted);
+}
+
+.albumBack {
+  position: fixed;
+  inset-inline-start: max(15px, env(safe-area-inset-left));
+  inset-block-end: max(18px, calc(env(safe-area-inset-bottom) + 10px));
+  z-index: 38;
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 1px solid #8cdfff;
+  border-radius: 24px;
+  background: linear-gradient(140deg, #15354b, #182141);
+  box-shadow: 0 5px 20px #0309139c, inset 0 1px #c2eeff2c;
+  color: #effaff;
+  font-size: .86rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.albumBack:hover {
+  background: linear-gradient(140deg, #1b4e6a, #243562);
+}
+
+@media (max-width: 640px) {
+  .albumBack {
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding-inline: 11px;
+  }
+
+  .update :global(.pwa-update-actions button) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  :global([data-dj-album-docked]) .albumBack {
+    inset-block-start: max(12px, env(safe-area-inset-top));
+    inset-block-end: auto;
+    inset-inline-start: max(12px, env(safe-area-inset-left));
+    translate: none;
+  }
+}

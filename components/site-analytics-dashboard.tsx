@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import officialStyles from "./dj-carlos-official-ui.module.css";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowLeft, BarChart3, Disc3, Eye, Globe2, Monitor,
@@ -36,17 +37,21 @@ function relativeTime(value: string) {
 export function SiteAnalyticsDashboard({
   allowedScopes = ["artist"], artistSlug = "djcarlosjimenez",
   backHref = "/DJCarlosJimenez/admin", initialScope = "artist",
+  officialArtist = false, reportEndpoint = "/api/analytics/report",
 }: {
   allowedScopes?: SiteAnalyticsScope[];
   artistSlug?: string;
   backHref?: string;
   initialScope?: SiteAnalyticsScope;
+  officialArtist?: boolean;
+  reportEndpoint?: string;
 }) {
   const [scope, setScope] = useState<SiteAnalyticsScope>(initialScope);
   const [period, setPeriod] = useState<SiteAnalyticsPeriod>("30");
   const [report, setReport] = useState<SiteAnalyticsReport>(emptySiteAnalyticsReport);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,7 +59,7 @@ export function SiteAnalyticsDashboard({
     setError("");
     const params = new URLSearchParams({ period, scope });
     if (scope === "artist") params.set("artist", artistSlug);
-    void fetch(`/api/analytics/report?${params}`, {
+    void fetch(`${reportEndpoint}?${params}`, {
       cache: "no-store", credentials: "same-origin", signal: controller.signal,
     }).then(async (response) => {
       const data = await response.json().catch(() => ({}));
@@ -68,7 +73,7 @@ export function SiteAnalyticsDashboard({
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [artistSlug, period, scope]);
+  }, [artistSlug, period, reload, reportEndpoint, scope]);
 
   const totalSources = useMemo(
     () => report.sources.reduce((sum, item) => sum + item.value, 0),
@@ -84,12 +89,13 @@ export function SiteAnalyticsDashboard({
   const subtitle = scope === "artist"
     ? "Estadisticas privadas de tu pagina de artista"
     : "Resumen privado para Owner y administradores";
+  const officialTheme = officialArtist && scope === "artist";
   const trackingStart = report.startedAt
     ? new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(report.startedAt))
     : "Comienza con esta actualizacion";
 
   return (
-    <main className="artist-analytics-page">
+    <main className={officialTheme ? "artist-analytics-page " + officialStyles.analytics : "artist-analytics-page"}>
       <header className="artist-analytics-header">
         <div>
           <Link href={backHref}><ArrowLeft size={16} /> Volver al panel</Link>
@@ -107,8 +113,13 @@ export function SiteAnalyticsDashboard({
           <button className={period === value ? "is-active" : ""} key={value} onClick={() => setPeriod(value)} type="button">{periodLabels[value]}</button>
         ))}</div>
       </section>
-      {error && <div className="artist-analytics-error" role="alert">{error}</div>}
+      {error && <div className="artist-analytics-error" role="alert">
+        {error}
+        {officialTheme && <button className={officialStyles.retry} onClick={() => setReload((value) => value + 1)} type="button">Reintentar</button>}
+      </div>}
+      {officialTheme && loading && <p className={officialStyles.loading} role="status">Cargando estadísticas…</p>}
 
+      {(!officialTheme || (!loading && !error)) && <>
       <section className={loading ? "artist-analytics-metrics is-loading" : "artist-analytics-metrics"}>
         <article><Eye size={19} /><strong>{formatNumber(report.metrics.visits)}</strong><span>Visitas totales</span><small>{period === "all" ? "Acumuladas desde el inicio" : `Durante ${periodLabels[period]}`}</small></article>
         <article><Users size={19} /><strong>{formatNumber(report.metrics.visitors)}</strong><span>Visitantes unicos</span><small>Sin repetir el mismo dispositivo</small></article>
@@ -181,6 +192,7 @@ export function SiteAnalyticsDashboard({
           {report.recent.length ? <ul>{report.recent.map((item, index) => <li key={`${item.created_at}-${index}`}><i /><div><strong>{item.event_type === "action" ? "Interaccion" : "Visita"}: {item.content_label || "Pagina"}</strong><small>{relativeTime(item.created_at)} · {item.device_type} · {item.source_label}</small></div></li>)}</ul> : <p className="artist-analytics-empty">La actividad nueva aparecera aqui.</p>}
         </article>
       </section>
+      </>}
 
       <aside className="artist-analytics-note"><strong>Reporte privado y respetuoso de la privacidad.</strong><span>No se muestran nombres, correos ni direcciones IP. “Todo el tiempo” suma desde que este contador fue activado.</span></aside>
     </main>

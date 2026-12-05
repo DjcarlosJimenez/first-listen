@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
+import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
+import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
 import { DJ_CARLOS_LOGO_URL } from "@/lib/dj-carlos-page";
+import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import {
   readDjCarlosPageConfig,
   readDjCarlosVideoPlayCounts,
@@ -10,6 +13,7 @@ import {
 import {
   djCarlosPublicRoute,
   findPublicArtistPageByHost,
+  isDjCarlosOfficialHost,
   PUBLIC_ARTIST_HOST_HEADER,
   publicArtistUrlFor,
 } from "@/lib/public-artist-pages";
@@ -88,20 +92,33 @@ export default async function DjCarlosAlbumPage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
-  const [initialConfig, initialVideoPlayCounts] = await Promise.all([
+  const [initialConfig, initialVideoPlayCounts, headerStore] = await Promise.all([
     readDjCarlosPageConfig(),
     readDjCarlosVideoPlayCounts(),
+    headers(),
   ]);
+  const host = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
   const album = initialConfig.albums.find((item) => item.slug === slug);
 
   if (!album && !wantsLocalPreview(query)) notFound();
 
-  return (
+  const officialSite = isDjCarlosOfficialHost(host);
+  const appearance = initialConfig.seasonalAppearance;
+  const season = officialSite ? activeDjCarlosSeason(appearance) : "original";
+  const page = (
     <DjCarlosArtistPage
+      heroDecoration={season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
       initialAlbumSlug={slug}
       initialConfig={initialConfig}
       initialVideoPlayCounts={initialVideoPlayCounts}
       logoUrl={DJ_CARLOS_LOGO_URL}
+      officialSite={officialSite}
     />
+  );
+
+  return (
+    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={false} officialSite={officialSite}>
+      {page}
+    </DjCarlosSeasonSurface>
   );
 }

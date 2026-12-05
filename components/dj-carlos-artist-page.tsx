@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowLeft,
   ArrowUpRight,
   Bell,
   Disc3,
@@ -33,6 +34,7 @@ import { PwaInstallButton } from "@/components/pwa-install-prompt";
 import { useDjCarlosGreeting } from "./use-dj-carlos-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
 import platformStyles from "./dj-carlos-platform-links.module.css";
+import officialStyles from "./dj-carlos-official-ui.module.css";
 import {
   DJ_CARLOS_PAGE_STORAGE_KEY,
   detectDjCarlosPlatform,
@@ -416,6 +418,7 @@ export function DjCarlosArtistPage({
   const pendingVideoPlayRef = useRef(new Set<string>());
   const shareNoticeTimerRef = useRef<number | null>(null);
   const playerStripRef = useRef<HTMLElement | null>(null);
+  const albumPlayerEndRef = useRef<HTMLDivElement | null>(null);
   const [config, setConfig] = useState(() =>
     normalizeDjCarlosPageConfig(initialConfig),
   );
@@ -435,6 +438,10 @@ export function DjCarlosArtistPage({
   const [selectedVideoRhythm, setSelectedVideoRhythm] = useState("");
   const [videoQueueActive, setVideoQueueActive] = useState(false);
   const [playerDocked, setPlayerDocked] = useState(false);
+  const [albumPlayerHeight, setAlbumPlayerHeight] = useState(0);
+  const [albumDockHeight, setAlbumDockHeight] = useState(0);
+  const [albumPlayerOutOfView, setAlbumPlayerOutOfView] = useState(false);
+  const [albumPlayerClosed, setAlbumPlayerClosed] = useState(false);
   const [videoViewerOpen, setVideoViewerOpen] = useState(false);
   const [activeCompilationId, setActiveCompilationId] = useState(() => {
     const normalized = normalizeDjCarlosPageConfig(initialConfig);
@@ -582,6 +589,38 @@ export function DjCarlosArtistPage({
     [config, initialAlbumSlug],
   );
   const isAlbumDetail = Boolean(initialAlbumSlug);
+  const followAlbumPlayer = officialSite && isAlbumDetail;
+  const showDockedPlayer = playerDocked || (followAlbumPlayer && albumPlayerOutOfView && !albumPlayerClosed);
+
+  useEffect(() => {
+    if (!followAlbumPlayer) return;
+    const strip = playerStripRef.current;
+    const marker = albumPlayerEndRef.current;
+    if (!strip || !marker) return;
+
+    const recordPlayerSize = () => {
+      if (strip.classList.contains("is-video-viewer")) return;
+      if (strip.classList.contains("is-player-docked")) {
+        setAlbumDockHeight(strip.offsetHeight);
+      } else {
+        setAlbumPlayerHeight(strip.offsetHeight);
+      }
+    };
+    recordPlayerSize();
+    const size = new ResizeObserver(recordPlayerSize);
+    size.observe(strip);
+
+    const visibility = new IntersectionObserver(([entry]) => {
+      const outOfView = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0);
+      setAlbumPlayerOutOfView(outOfView);
+      if (!outOfView && entry.isIntersecting) setAlbumPlayerClosed(false);
+    });
+    visibility.observe(marker);
+    return () => {
+      size.disconnect();
+      visibility.disconnect();
+    };
+  }, [followAlbumPlayer, initialAlbumSlug]);
   const albumTracks = useMemo(
     () =>
       tracks.filter(
@@ -1394,6 +1433,7 @@ export function DjCarlosArtistPage({
   };
 
   const closePlayerViewer = () => {
+    if (followAlbumPlayer) setAlbumPlayerClosed(true);
     pauseCurrent();
     setPlayerDocked(false);
     setVideoViewerOpen(false);
@@ -1527,7 +1567,16 @@ export function DjCarlosArtistPage({
   const awaitingMusic = waitingForFirstMusic && activeTrack?.section !== "official-video";
 
   return (
-    <main className="djcx-page">
+    <main className="djcx-page" data-dj-album-docked={(followAlbumPlayer && showDockedPlayer) || undefined}>
+      {officialSite && isAlbumDetail && (
+        <Link aria-label="Volver a la página principal de DJ Carlos" className={officialStyles.albumBack} href="/">
+          <ArrowLeft size={19} aria-hidden="true" />
+          Inicio
+        </Link>
+      )}
+      {followAlbumPlayer && showDockedPlayer && albumPlayerHeight > 0 && (
+        <div aria-hidden="true" style={{ height: albumPlayerHeight }} />
+      )}
       <section
         aria-label={
           videoViewerOpen ? "Reproductor en pantalla completa" : "Reproductor principal"
@@ -1536,13 +1585,13 @@ export function DjCarlosArtistPage({
           activeTrack?.section === "official-video"
             ? "is-video-active"
             : "is-audio-active"
-        }${playerDocked ? " is-player-docked" : ""}${
+        }${showDockedPlayer ? " is-player-docked" : ""}${
           videoViewerOpen ? " is-video-viewer" : ""
         }`}
         ref={playerStripRef}
       >
         <div className="djcx-player-shell">
-          {(playerDocked || videoViewerOpen) && (
+          {(showDockedPlayer || videoViewerOpen) && (
             <div className="djcx-video-viewer-toolbar" aria-label="Controles de la ventana del reproductor">
               {videoViewerOpen ? (
                 <button onClick={minimizePlayerViewer} type="button">
@@ -1688,6 +1737,7 @@ export function DjCarlosArtistPage({
           )}
         </div>
       </section>
+      {followAlbumPlayer && <div aria-hidden="true" ref={albumPlayerEndRef} style={{ height: 1 }} />}
 
       <section className="djcx-hero">
         {heroDecoration}
@@ -1944,7 +1994,7 @@ export function DjCarlosArtistPage({
       )}
 
       <footer className="djcx-footer">
-        {isAlbumDetail && <Link href="/DJCarlosJimenez">Volver a la pagina principal</Link>}
+        {isAlbumDetail && <Link href={officialSite ? "/" : "/DJCarlosJimenez"}>Volver a la pagina principal</Link>}
         <Link href="/DJCarlosJimenez/admin">Panel artista</Link>
         <Link href="/guest?localPreview=1">Explorar First Listen</Link>
         <a
@@ -1955,6 +2005,9 @@ export function DjCarlosArtistPage({
           Buscar en YouTube
         </a>
       </footer>
+      {followAlbumPlayer && showDockedPlayer && albumDockHeight > 0 && (
+        <div aria-hidden="true" style={{ height: albumDockHeight }} />
+      )}
     </main>
   );
 }
@@ -2264,7 +2317,7 @@ function AlbumLibrary({
   usingLocalDraft: boolean;
 }) {
   return (
-    <section className="djcx-list-section djcx-album-library">
+    <section className="djcx-list-section djcx-album-library" id="albumes">
       <div className="djcx-section-heading">
         <div>
           <span>

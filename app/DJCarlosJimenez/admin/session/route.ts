@@ -8,12 +8,13 @@ import {
   isDjCarlosAdminPasswordReady,
   verifyDjCarlosAdminPassword,
 } from "@/lib/dj-carlos-admin-auth";
-import { findPublicArtistPageByHost } from "@/lib/public-artist-pages";
+import { findPublicArtistPageByHost, PUBLIC_ARTIST_HOST_HEADER } from "@/lib/public-artist-pages";
 
 export const runtime = "nodejs";
 
 function cookiePathForRequest(request: NextRequest) {
-  const artistRoute = findPublicArtistPageByHost(request.headers.get("host"));
+  const host = request.headers.get(PUBLIC_ARTIST_HOST_HEADER) ?? request.headers.get("host");
+  const artistRoute = findPublicArtistPageByHost(host);
   return artistRoute?.kind === "dj-carlos" ? "/" : DJ_CARLOS_ADMIN_COOKIE_PATH;
 }
 

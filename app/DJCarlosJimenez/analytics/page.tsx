@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SiteAnalyticsDashboard } from "@/components/site-analytics-dashboard";
 import { hasOwnerAccess } from "@/lib/admin-access";
@@ -7,6 +7,7 @@ import {
   hasDjCarlosAdminSession,
 } from "@/lib/dj-carlos-admin-auth";
 import { createClient } from "@/lib/supabase/server";
+import { findPublicArtistPageByHost, isDjCarlosOfficialHost, PUBLIC_ARTIST_HOST_HEADER } from "@/lib/public-artist-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,9 @@ async function hasOwnerSession() {
 }
 
 export default async function DjCarlosAnalyticsPage() {
-  const cookieStore = await cookies();
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const host = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
+  const artistHost = findPublicArtistPageByHost(host);
   const artistAccess = hasDjCarlosAdminSession(
     cookieStore.getAll(DJ_CARLOS_ADMIN_COOKIE_NAME),
   );
@@ -38,8 +41,10 @@ export default async function DjCarlosAnalyticsPage() {
     <SiteAnalyticsDashboard
       allowedScopes={ownerAccess ? ["artist", "platform"] : ["artist"]}
       artistSlug="djcarlosjimenez"
-      backHref="/DJCarlosJimenez/admin"
+      backHref={artistHost ? "/admin" : "/DJCarlosJimenez/admin"}
       initialScope="artist"
+      officialArtist={isDjCarlosOfficialHost(host)}
+      reportEndpoint={artistHost ? "/analytics/report" : "/DJCarlosJimenez/analytics/report"}
     />
   );
 }

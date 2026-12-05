@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { findPublicArtistPageByHost, publicArtistSlugKey } from "@/lib/public-artist-pages";
 
 const VISITOR_KEY = "first-listen:analytics-visitor";
 const SESSION_KEY = "first-listen:analytics-session";
@@ -53,13 +54,16 @@ function storedId(storage: Storage, key: string) {
   return next;
 }
 
-function analyticsTarget(pathname: string) {
-  const cleanPath = pathname || "/";
+function analyticsTarget(pathname: string, host: string) {
+  const cleanPath = pathname.toLowerCase() || "/";
   if (
     PRIVATE_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))
     || cleanPath.includes("/admin")
     || cleanPath.includes("/analytics")
   ) return null;
+  const artistRoute = findPublicArtistPageByHost(host);
+  if (artistRoute) return { artistSlug: publicArtistSlugKey(artistRoute.slug), scope: "artist" as const };
+
   const firstSegment = cleanPath.split("/").filter(Boolean)[0] ?? "";
   if (firstSegment.toLowerCase() === "djcarlosjimenez") {
     return { artistSlug: "djcarlosjimenez", scope: "artist" as const };
@@ -73,6 +77,7 @@ function analyticsTarget(pathname: string) {
 function contentKind(pathname: string, scope: "artist" | "platform") {
   if (/\/album\//i.test(pathname)) return "Album";
   if (/video/i.test(pathname)) return "Video";
+  if (scope === "artist" && /\/(?:enlaces|escucha)\/?$/i.test(pathname)) return "Enlaces";
   return scope === "artist" ? "Artista" : "Pagina";
 }
 
@@ -80,7 +85,8 @@ export function SiteAnalyticsTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const target = analyticsTarget(pathname);
+    const host = window.location.hostname;
+    const target = analyticsTarget(pathname, host);
     if (!target) return;
 
     let visitorId = "";
@@ -110,22 +116,27 @@ export function SiteAnalyticsTracker() {
         contentLabel: label || basePayload.contentLabel,
         eventType,
       });
-      void fetch("/api/analytics/event", {
+      return fetch("/api/analytics/event", {
         body: payload,
         headers: { "Content-Type": "application/json" },
         keepalive: true,
         method: "POST",
-      }).catch(() => undefined);
+      }).then((response) => response.ok).catch(() => false);
     };
 
-    const pageKey = `first-listen:analytics-page:${pathname}`;
+    const countedHost = findPublicArtistPageByHost(host);
+    const pageKey = `first-listen:analytics-page:${countedHost ? target.artistSlug + ":" : ""}${pathname}`;
     try {
       if (window.sessionStorage.getItem(pageKey) !== "counted") {
         window.sessionStorage.setItem(pageKey, "counted");
-        send("page_view");
+        void send("page_view").then((recorded) => {
+          if (!recorded) {
+            try { window.sessionStorage.removeItem(pageKey); } catch { /* Storage is optional. */ }
+          }
+        });
       }
     } catch {
-      send("page_view");
+      void send("page_view");
     }
 
     const onClick = (event: MouseEvent) => {
@@ -139,7 +150,7 @@ export function SiteAnalyticsTracker() {
         || element.textContent
         || "Interaccion"
       ).trim().replace(/\s+/g, " ").slice(0, 180);
-      send("action", label || "Interaccion");
+      void send("action", label || "Interaccion");
     };
     const onAnalyticsAction = (event: Event) => {
       const label = event instanceof CustomEvent
@@ -147,7 +158,7 @@ export function SiteAnalyticsTracker() {
         && typeof event.detail.label === "string"
         ? event.detail.label.trim().replace(/\s+/g, " ").slice(0, 180)
         : "";
-      if (label) send("action", label);
+      if (label) void send("action", label);
     };
     document.addEventListener("click", onClick, { capture: true });
     window.addEventListener("first-listen:analytics-action", onAnalyticsAction);

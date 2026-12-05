@@ -1,5 +1,6 @@
 import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { findPublicArtistPageByHost, publicArtistSlugKey } from "@/lib/public-artist-pages";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -51,10 +52,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Evento no valido." }, { status: 400 });
   }
   const input = body as Record<string, unknown>;
-  const scope = input.scope === "artist" ? "artist" : "platform";
-  const artistSlug = scope === "artist"
-    ? cleanText(input.artistSlug, 64).toLowerCase()
-    : "";
+  const artistHost = findPublicArtistPageByHost(request.headers.get("host"));
+  const artistSlug = artistHost ? publicArtistSlugKey(artistHost.slug) :
+    input.scope === "artist" ? cleanText(input.artistSlug, 64).toLowerCase() : "";
+  const scope = artistHost || input.scope === "artist" ? "artist" : "platform";
   const eventType = input.eventType === "action" ? "action" : "page_view";
   const visitorId = cleanText(input.visitorId, 100);
   const sessionId = cleanText(input.sessionId, 100);
