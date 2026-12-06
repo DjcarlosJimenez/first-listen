@@ -182,7 +182,7 @@
   align-items: center;
   display: flex;
   gap: clamp(12px, 2vw, 30px);
-  justify-content: end;
+  justify-content: flex-end;
 }
 
 .artistLogo,
