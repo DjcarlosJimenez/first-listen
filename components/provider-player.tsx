@@ -87,6 +87,7 @@ type YouTubePlayer = {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
+  getVideoUrl?: () => string;
   getVolume: () => number;
   isMuted: () => boolean;
   loadPlaylist: (options: YouTubePlaylistOptions) => void;
@@ -392,6 +393,7 @@ export function ProviderPlayer({
   preserveAutoPlayOnProviderPause = false,
   requireVisibleYouTubePlayback = false,
   tolerateSlowYouTubeStartup = false,
+  youtubePlaybackRevision,
   skipExternalRedirectWarning = false,
   onExternalRedirectPreferenceChange,
 }: {
@@ -411,6 +413,7 @@ export function ProviderPlayer({
   preserveAutoPlayOnProviderPause?: boolean;
   requireVisibleYouTubePlayback?: boolean;
   tolerateSlowYouTubeStartup?: boolean;
+  youtubePlaybackRevision?: number;
   skipExternalRedirectWarning?: boolean;
   onExternalRedirectPreferenceChange?: (disabled: boolean) => void;
 }) {
@@ -482,6 +485,7 @@ export function ProviderPlayer({
   const volumeRef = useRef<number | null>(null);
   const providerTelemetryTargetRef = useRef("");
   const youtubePlaybackTargetRef = useRef<string | null>(null);
+  const youtubeHandoffRef = useRef<{ videoId?: string | null } | null>(null);
   const latestYouTubeTargetRef = useRef<string | null>(null);
   const providerLogRef = useRef({
     embedGeneratedAt: null as string | null,
@@ -498,7 +502,7 @@ export function ProviderPlayer({
     youtubeTelemetryActive
       ? youtubeFrameSrc ?? embed.src
       : embed?.src ?? null;
-  const youtubeTargetKey =
+  const youtubeEmbedKey =
     youtubeTelemetryActive
       ? embed.youtubeVideoId
         ? `video:${embed.youtubeVideoId}`
@@ -506,6 +510,10 @@ export function ProviderPlayer({
           ? `playlist:${embed.youtubePlaylistId}`
           : null
       : null;
+  const useYouTubeRequestRevisions = youtubePlaybackRevision !== undefined;
+  const youtubeTargetKey = youtubeEmbedKey && useYouTubeRequestRevisions
+    ? `${youtubeEmbedKey}:${youtubePlaybackRevision}`
+    : youtubeEmbedKey;
 
   useEffect(() => {
     onTelemetryRef.current = onTelemetry;
@@ -729,6 +737,7 @@ export function ProviderPlayer({
       }
 
       if (
+        !useYouTubeRequestRevisions &&
         normalizedState === "playing" &&
         normalizedDuration > 0 &&
         normalizedCurrentTime >= Math.max(0, normalizedDuration - 0.75)
@@ -758,7 +767,7 @@ export function ProviderPlayer({
         playbackState: normalizedState,
       };
     },
-    [],
+    [useYouTubeRequestRevisions],
   );
 
   const emitTelemetry = useCallback(
@@ -771,6 +780,10 @@ export function ProviderPlayer({
       supported: boolean,
     ) => {
       const previousState = previousPlaybackStateRef.current;
+      if (useYouTubeRequestRevisions && nextState === "paused") {
+        clearAutoplayRetryTimers();
+        setShowAutoplayFallback(false);
+      }
       if (
         nextState === "paused" &&
         previousState === "playing" &&
@@ -835,6 +848,7 @@ export function ProviderPlayer({
       normalizeTelemetrySnapshot,
       playbackInstanceId,
       preserveAutoPlayOnProviderPause,
+      useYouTubeRequestRevisions,
     ],
   );
 
@@ -843,6 +857,14 @@ export function ProviderPlayer({
       if (!target) return false;
       try {
         const nextState = mapYouTubeState(target.getPlayerState());
+        const handoff = youtubeHandoffRef.current;
+        if (handoff) {
+          // YouTube can still report the previous item's ended state after a load command.
+          if (nextState === "completed") return false;
+          const videoUrl = handoff.videoId && target.getVideoUrl?.();
+          if (videoUrl && new URL(videoUrl).searchParams.get("v") !== handoff.videoId) return false;
+          if (nextState === "playing") youtubeHandoffRef.current = null;
+        }
         const nextCurrentTime = target.getCurrentTime();
         const nextDuration = target.getDuration();
         const nextMuted = target.isMuted();
@@ -954,6 +976,8 @@ export function ProviderPlayer({
       return;
     }
 
+    if (previous?.link === link && previous.platform === platform) return;
+
     setStatus("loading");
     setPlaybackState("loading");
     setCurrentTime(0);
@@ -967,7 +991,7 @@ export function ProviderPlayer({
     setSlowConnection(false);
     setShowAutoplayFallback(false);
     setYoutubeFrameSrc(null);
-  }, [clearAutoplayRetryTimers, link, platform]);
+  }, [clearAutoplayRetryTimers, link, platform, youtubePlaybackRevision]);
 
   useEffect(() => {
     if (!embed || embed.telemetry !== "youtube_iframe_api") {
@@ -983,7 +1007,8 @@ export function ProviderPlayer({
       manualPauseRef.current ||
       !autoPlay ||
       status !== "ready" ||
-      playbackState === "playing"
+      playbackState === "playing" ||
+      (useYouTubeRequestRevisions && playbackState === "paused")
     ) {
       setShowAutoplayFallback(false);
       return;
@@ -1025,6 +1050,7 @@ export function ProviderPlayer({
     playbackState,
     scheduleYouTubeAutoplayRetries,
     status,
+    useYouTubeRequestRevisions,
   ]);
 
   const requestPlayback = useCallback((trusted = false) => {
@@ -1524,6 +1550,9 @@ export function ProviderPlayer({
               });
             },
             onStateChange: (event) => {
+              if (disposed) return;
+              // After YouTube acknowledges a pause, its own Play button may resume.
+              if (useYouTubeRequestRevisions && event.data === 2) manualPauseRef.current = false;
               if (requireVisibleYouTubePlayback && (event.data === 1 || event.data === 3) &&
                   !canStartYouTube(iframeRef.current, false)) {
                 event.target.pauseVideo();
@@ -1575,6 +1604,7 @@ export function ProviderPlayer({
         youtubePlayerRef.current = null;
       }
       youtubePlaybackTargetRef.current = null;
+      youtubeHandoffRef.current = null;
       window.setTimeout(() => {
         try {
           playerToDestroy?.destroy();
@@ -1597,6 +1627,7 @@ export function ProviderPlayer({
     requireVisibleYouTubePlayback,
     scheduleYouTubeAutoplayRetries,
     slowYoutubeStartup,
+    useYouTubeRequestRevisions,
     youtubeTelemetryActive,
   ]);
 
@@ -1642,8 +1673,12 @@ export function ProviderPlayer({
     emitTelemetry("loading", 0, 0, muted, volume, true);
 
     try {
-      const playNow = !requireVisibleYouTubePlayback ||
-        (autoPlay && !manualPauseRef.current && canStartYouTube(iframeRef.current, true));
+      const respectsAutoPlay = requireVisibleYouTubePlayback || useYouTubeRequestRevisions;
+      const frameCanPlay = !requireVisibleYouTubePlayback || canStartYouTube(iframeRef.current, true);
+      const playNow = !respectsAutoPlay || (autoPlay && !manualPauseRef.current && frameCanPlay);
+      if (useYouTubeRequestRevisions) {
+        youtubeHandoffRef.current = { videoId: embed.youtubeVideoId };
+      }
       if (embed.youtubeVideoId) {
         if (playNow) player.loadVideoById(embed.youtubeVideoId);
         else player.cueVideoById(embed.youtubeVideoId);
@@ -1687,6 +1722,7 @@ export function ProviderPlayer({
     scheduleYouTubeAutoplayRetries,
     status,
     title,
+    useYouTubeRequestRevisions,
     volume,
     youtubeTargetKey,
   ]);

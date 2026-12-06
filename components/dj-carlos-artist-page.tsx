@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -33,7 +33,8 @@ import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/pro
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
-import { useDjCarlosGreeting } from "./use-dj-carlos-greeting";
+import { DjCarlosGreetingEnabled, useDjCarlosGreeting } from "./use-dj-carlos-greeting";
+import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "./use-dj-carlos-video-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
 import platformStyles from "./dj-carlos-platform-links.module.css";
 import officialStyles from "./dj-carlos-official-ui.module.css";
@@ -406,7 +407,19 @@ export function DjCarlosArtistPage({
     skipGreeting,
     tryAutomaticGreeting,
     waitingForFirstMusic,
-  } = useDjCarlosGreeting();
+  } = useDjCarlosGreeting(!officialSite);
+  const seasonGreetingEnabled = useContext(DjCarlosGreetingEnabled);
+  const {
+    awaitingVideoGreeting,
+    cancelVideoGreeting,
+    onVideoGreetingTelemetry,
+    pauseVideoGreeting,
+    playAfterVideoGreeting,
+    resumeVideoGreeting,
+    skipVideoGreeting,
+    videoGreetingPaused,
+    videoGreetingPlaying,
+  } = useDjCarlosVideoGreeting(officialSite && seasonGreetingEnabled);
   const requestPlaybackRef = useRef<(() => void) | null>(null);
   const pendingCompilationPlaybackRef = useRef<string | null>(null);
   const lastAutoAdvanceKeyRef = useRef<string | null>(null);
@@ -1239,7 +1252,7 @@ export function DjCarlosArtistPage({
     if (
       snapshot?.playbackState !== "completed" ||
       (
-        !compilationQueueActive &&
+        (!compilationQueueActive || officialSite) &&
         (playerPausedByUser || !autoPlayEnabled)
       )
     ) {
@@ -1253,10 +1266,10 @@ export function DjCarlosArtistPage({
 
     const completionKey = `${activeTrackId ?? "none"}:${playerVersion}`;
     if (lastAutoAdvanceKeyRef.current === completionKey) return;
-    lastAutoAdvanceKeyRef.current = completionKey;
 
     const advanceTimer = window.setTimeout(() => {
-      if (compilationQueueActive) {
+      lastAutoAdvanceKeyRef.current = completionKey;
+      if (compilationQueueActive && !officialSite) {
         pendingCompilationPlaybackRef.current = nextTrackId;
       }
       lastTelemetryStateRef.current = "loading";
@@ -1265,7 +1278,7 @@ export function DjCarlosArtistPage({
       setPlayerPausedByUser(false);
       setActiveId(nextTrackId);
       setPlayerVersion((version) => version + 1);
-    }, 700);
+    }, officialSite ? 0 : 700);
 
     return () => window.clearTimeout(advanceTimer);
   }, [
@@ -1274,6 +1287,7 @@ export function DjCarlosArtistPage({
     activeTrack?.id,
     albumIdByPlayerTrackId,
     autoPlayEnabled,
+    officialSite,
     playQueue,
     playerPausedByUser,
     playerVersion,
@@ -1352,7 +1366,10 @@ export function DjCarlosArtistPage({
       setActiveId(trackId);
       setPlayerVersion((version) => version + 1);
     };
-    if (trackIsOfficialVideo) {
+    if (officialSite) {
+      setPlayerDocked(true);
+      playAfterVideoGreeting(begin);
+    } else if (trackIsOfficialVideo) {
       cancelGreeting();
       begin();
     } else {
@@ -1374,7 +1391,7 @@ export function DjCarlosArtistPage({
         (!requestedPlayerId || item.track.id === requestedPlayerId),
     );
     if (match) {
-      playTrack(match.track.id, false, () => {
+      playTrack(match.track.id, false, officialSite ? undefined : () => {
         pendingCompilationPlaybackRef.current = match.track.id;
         requestPlaybackRef.current?.();
       });
@@ -1393,6 +1410,11 @@ export function DjCarlosArtistPage({
   };
 
   const playCurrent = () => {
+    if (videoGreetingPlaying) {
+      resumeVideoGreeting();
+      requestPlaybackRef.current?.();
+      return;
+    }
     if (greetingPlaying) {
       skipGreeting();
       return;
@@ -1402,19 +1424,23 @@ export function DjCarlosArtistPage({
       setSnapshot(null);
       setAutoPlayEnabled(true);
       setPlayerPausedByUser(false);
-      requestPlaybackRef.current?.();
-      dispatchWorkspaceV2PlaybackCommand("play", {
-        channel: PLAYER_CHANNEL,
-        source: "user-click",
-      });
     };
-    if (activeTrack?.section === "official-video") begin();
-    else if (activeTrack) playAfterGreeting(begin);
+    if (officialSite && activeTrack) {
+      if (!playAfterVideoGreeting(begin)) requestPlaybackRef.current?.();
+    } else if (activeTrack?.section === "official-video") {
+      begin();
+      requestPlaybackRef.current?.();
+    } else if (activeTrack) {
+      playAfterGreeting(() => {
+        begin();
+        requestPlaybackRef.current?.();
+      });
+    }
   };
 
   const pauseCurrent = () => {
     cancelGreeting();
-    requestPlaybackRef.current = null;
+    pauseVideoGreeting();
     setAutoPlayEnabled(false);
     setPlayerPausedByUser(true);
     setSnapshot((current) =>
@@ -1436,6 +1462,7 @@ export function DjCarlosArtistPage({
 
   const closePlayerViewer = () => {
     if (followAlbumPlayer) setAlbumPlayerClosed(true);
+    cancelVideoGreeting();
     pauseCurrent();
     setPlayerDocked(false);
     setVideoViewerOpen(false);
@@ -1443,6 +1470,10 @@ export function DjCarlosArtistPage({
   };
 
   const jumpTrack = (direction: 1 | -1) => {
+    if (videoGreetingPlaying) {
+      skipVideoGreeting();
+      return;
+    }
     if (!activeTrack || playQueue.length < 2) return;
     const index = playQueue.findIndex((track) => track.id === activeTrack.id);
     const nextIndex =
@@ -1566,7 +1597,9 @@ export function DjCarlosArtistPage({
     }
   };
 
-  const awaitingMusic = waitingForFirstMusic && activeTrack?.section !== "official-video";
+  const awaitingMusic = awaitingVideoGreeting ||
+    (waitingForFirstMusic && activeTrack?.section !== "official-video");
+  const displayedTrack = videoGreetingPlaying ? DJ_CARLOS_CHRISTMAS_VIDEO : activeTrack;
 
   return (
     <main className="djcx-page" data-dj-album-docked={(followAlbumPlayer && showDockedPlayer) || undefined}>
@@ -1584,12 +1617,13 @@ export function DjCarlosArtistPage({
           videoViewerOpen ? "Reproductor en pantalla completa" : "Reproductor principal"
         }
         className={`djcx-player-strip ${
-          activeTrack?.section === "official-video"
+          (videoGreetingPlaying || activeTrack?.section === "official-video")
             ? "is-video-active"
             : "is-audio-active"
         }${showDockedPlayer ? " is-player-docked" : ""}${
           videoViewerOpen ? " is-video-viewer" : ""
         }`}
+        data-dj-video-greeting={videoGreetingPlaying || undefined}
         ref={playerStripRef}
       >
         <div className="djcx-player-shell">
@@ -1622,15 +1656,15 @@ export function DjCarlosArtistPage({
               width={82}
             />
             <div>
-              <span>{greetingPlaying ? "SALUDO NAVIDEÑO" : playbackLabel(snapshot)}</span>
-              <strong>{activeTrack?.title ?? "DJ Carlos Jimenez"}</strong>
-              <small>{activeTrack?.platform ?? "YouTube Music"}</small>
+              <span>{greetingPlaying || videoGreetingPlaying ? "SALUDO NAVIDEÑO" : playbackLabel(snapshot)}</span>
+              <strong>{displayedTrack?.title ?? "DJ Carlos Jimenez"}</strong>
+              <small>{displayedTrack?.platform ?? "YouTube Music"}</small>
             </div>
           </div>
 
           <div
             className={
-              playerPausedByUser || awaitingMusic
+              !videoGreetingPlaying && (playerPausedByUser || awaitingMusic)
                 ? "djcx-player-frame is-paused"
                 : "djcx-player-frame"
             }
@@ -1641,30 +1675,31 @@ export function DjCarlosArtistPage({
                 <button onClick={skipGreeting} type="button">Omitir saludo</button>
               </div>
             )}
-            {activeTrack && !awaitingMusic && !greetingPlaying && (
+            {displayedTrack && (!awaitingMusic || videoGreetingPlaying) && !greetingPlaying && (
               <ProviderPlayer
                 key={
-                  activeTrack.id.startsWith("dj-carlos-compilation-")
+                  !officialSite && activeTrack?.id.startsWith("dj-carlos-compilation-")
                     ? `${activeTrack.id}:${playerVersion}`
                     : "dj-carlos-main-player"
                 }
-                artist={activeTrack.artist}
-                autoPlay={autoPlayEnabled && !playerPausedByUser}
+                artist={displayedTrack.artist}
+                autoPlay={videoGreetingPlaying ? !videoGreetingPaused : autoPlayEnabled && !playerPausedByUser}
                 controlChannel={PLAYER_CHANNEL}
-                coverUrl={activeTrack.coverUrl}
-                link={activeTrack.link}
+                coverUrl={displayedTrack.coverUrl}
+                link={displayedTrack.link}
                 locale="es"
-                onTelemetry={handlePlayerTelemetry}
+                onTelemetry={videoGreetingPlaying ? onVideoGreetingTelemetry : handlePlayerTelemetry}
                 onTrustedPlaybackRequestReady={(requestPlayback) => {
                   requestPlaybackRef.current = requestPlayback;
                 }}
-                platform={activeTrack.platform}
+                platform={displayedTrack.platform}
                 preserveAutoPlayOnProviderPause
-                songLoadedAt={new Date().toISOString()}
-                title={activeTrack.title}
+                songLoadedAt={config.updatedAt}
+                title={displayedTrack.title}
+                youtubePlaybackRevision={officialSite ? playerVersion : undefined}
               />
             )}
-            {activeTrack && !greetingPlaying && (playerPausedByUser || awaitingMusic) && (
+            {activeTrack && !greetingPlaying && !videoGreetingPlaying && (playerPausedByUser || awaitingMusic) && (
               <button
                 className="djcx-player-paused"
                 onClick={playCurrent}
@@ -1686,6 +1721,9 @@ export function DjCarlosArtistPage({
           </div>
 
           <div className="djcx-player-controls" aria-label="Controles">
+            {videoGreetingPlaying && (
+              <button onClick={skipVideoGreeting} type="button">Omitir saludo</button>
+            )}
             <button aria-label="Anterior" onClick={() => jumpTrack(-1)} type="button">
               <SkipBack size={17} />
             </button>

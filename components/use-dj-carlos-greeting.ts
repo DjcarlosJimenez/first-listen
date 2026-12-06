@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { ACTIVE_PLAYBACK_EVENT } from "@/lib/workspace-v2/playback-command";
 
 const JINGLE_URL = "/artist/dj-carlos-jimenez/navidad/feliz-navidad-jingle.mp3";
-const SESSION_KEY = "dj-carlos:feliz-navidad-jingle:played";
+export const DJ_CARLOS_GREETING_SESSION_KEY = "dj-carlos:feliz-navidad-jingle:played";
 const GREETING_PLAYER_ID = "dj-carlos-christmas-greeting";
 const START_GREETING_TIMEOUT_MS = 6_000;
 const MAX_GREETING_MS = 29_000;
@@ -19,7 +19,7 @@ export const DjCarlosGreetingEnabled = createContext(false);
 
 function wasPlayedInSession() {
   try {
-    return window.sessionStorage.getItem(SESSION_KEY) === "1";
+    return window.sessionStorage.getItem(DJ_CARLOS_GREETING_SESSION_KEY) === "1";
   } catch {
     return false;
   }
@@ -33,8 +33,9 @@ function releaseGreeting(greeting: PendingGreeting) {
   greeting.audio.pause();
 }
 
-export function useDjCarlosGreeting() {
-  const enabled = useContext(DjCarlosGreetingEnabled);
+export function useDjCarlosGreeting(useAudioGreeting: boolean) {
+  const seasonEnabled = useContext(DjCarlosGreetingEnabled);
+  const enabled = useAudioGreeting && seasonEnabled;
   const [musicRequested, setMusicRequested] = useState(false);
   const [greetingPlaying, setGreetingPlaying] = useState(false);
   const enabledOnEntry = useRef(enabled);
@@ -47,7 +48,7 @@ export function useDjCarlosGreeting() {
   const rememberGreeting = useCallback(() => {
     heardHere.current = true;
     try {
-      window.sessionStorage.setItem(SESSION_KEY, "1");
+      window.sessionStorage.setItem(DJ_CARLOS_GREETING_SESSION_KEY, "1");
     } catch {
       // The in-memory flag also works when the browser blocks session storage.
     }

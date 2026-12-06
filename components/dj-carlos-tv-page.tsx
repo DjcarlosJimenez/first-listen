@@ -23,6 +23,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
+import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import {
@@ -177,17 +178,28 @@ type TvWindow = Window & { firstListenTvRemote?: (key: string) => boolean };
 
 export function DjCarlosTvPage({
   config,
+  greetingEnabled = false,
   nativeApp = false,
   officialSite = false,
   season,
   snow,
 }: {
   config: TvConfig;
+  greetingEnabled?: boolean;
   nativeApp?: boolean;
   officialSite?: boolean;
   season: DjCarlosSeason;
   snow: boolean;
 }) {
+  const {
+    onVideoGreetingTelemetry,
+    pauseVideoGreeting,
+    playAfterVideoGreeting,
+    resumeVideoGreeting,
+    skipVideoGreeting,
+    videoGreetingPaused,
+    videoGreetingPlaying,
+  } = useDjCarlosVideoGreeting(greetingEnabled);
   const [view, setView] = useState<TvView>("inicio");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { installed, installing, nativePromptAvailable, requestInstall } = usePwaInstall();
@@ -304,12 +316,14 @@ export function DjCarlosTvPage({
   };
 
   const selectPlayable = (item: TvPlayable) => {
-    setQueue(playableCards.length ? playableCards : [item]);
-    setActive(item);
-    setStarted(true);
-    setAutoPlay(true);
-    setSnapshot(null);
-    setPlayerVersion((version) => version + 1);
+    playAfterVideoGreeting(() => {
+      setQueue(playableCards.length ? playableCards : [item]);
+      setActive(item);
+      setStarted(true);
+      setAutoPlay(true);
+      setSnapshot(null);
+      setPlayerVersion((version) => version + 1);
+    });
   };
 
   const expandPlayer = (trigger: HTMLElement) => {
@@ -361,25 +375,33 @@ export function DjCarlosTvPage({
   };
 
   const jump = useCallback((direction: -1 | 1) => {
+    if (videoGreetingPlaying) {
+      skipVideoGreeting();
+      return;
+    }
     if (!active || !queue.length) return;
     const currentIndex = queue.findIndex((item) => item.id === active.id);
     const next = queue[(Math.max(currentIndex, 0) + direction + queue.length) % queue.length];
     if (!next) return;
-    setActive(next);
-    setStarted(true);
-    setAutoPlay(true);
-    setSnapshot(null);
-    setPlayerVersion((version) => version + 1);
-  }, [active, queue]);
+    playAfterVideoGreeting(() => {
+      setActive(next);
+      setStarted(true);
+      setAutoPlay(true);
+      setSnapshot(null);
+      setPlayerVersion((version) => version + 1);
+    });
+  }, [active, playAfterVideoGreeting, queue, skipVideoGreeting, videoGreetingPlaying]);
 
   useEffect(() => {
-    if (!autoPlay || !continuous || snapshot?.playbackState !== "completed" || !active || queue.length < 2) return;
+    if (videoGreetingPlaying || !autoPlay || !continuous || snapshot?.playbackState !== "completed" || !active || queue.length < 2) return;
     const key = `${active.id}:${playerVersion}`;
     if (lastAdvanceRef.current === key) return;
-    lastAdvanceRef.current = key;
-    const timer = window.setTimeout(() => jump(1), 650);
+    const timer = window.setTimeout(() => {
+      lastAdvanceRef.current = key;
+      jump(1);
+    }, officialSite ? 0 : 650);
     return () => window.clearTimeout(timer);
-  }, [active, autoPlay, continuous, jump, playerVersion, queue.length, snapshot?.playbackState]);
+  }, [active, autoPlay, continuous, jump, officialSite, playerVersion, queue.length, snapshot?.playbackState, videoGreetingPlaying]);
 
   useEffect(() => {
     const handleFullscreen = () => {
@@ -402,17 +424,38 @@ export function DjCarlosTvPage({
   }, [fullscreen]);
 
   const play = useCallback(() => {
+    if (videoGreetingPlaying) {
+      resumeVideoGreeting();
+      requestPlaybackRef.current?.();
+      return;
+    }
     if (!active) return;
-    setStarted(true);
-    setAutoPlay(true);
-    requestPlaybackRef.current?.();
-    dispatchWorkspaceV2PlaybackCommand("play", { channel: CHANNEL, source: "user-click" });
-  }, [active]);
+    const showingGreeting = playAfterVideoGreeting(() => {
+      setStarted(true);
+      setAutoPlay(true);
+      setSnapshot(null);
+    });
+    if (!showingGreeting) requestPlaybackRef.current?.();
+    else if (!fullscreen) {
+      playerFrameRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [active, fullscreen, playAfterVideoGreeting, resumeVideoGreeting, videoGreetingPlaying]);
 
   const pause = useCallback(() => {
+    pauseVideoGreeting();
     setAutoPlay(false);
     dispatchWorkspaceV2PlaybackCommand("pause", { channel: CHANNEL, source: "user-click" });
-  }, []);
+  }, [pauseVideoGreeting]);
+
+  const handlePlayerTelemetry = useCallback((state: ProviderTelemetrySnapshot) => {
+    setSnapshot(state);
+    if (videoGreetingPlaying) onVideoGreetingTelemetry(state);
+  }, [onVideoGreetingTelemetry, videoGreetingPlaying]);
+
+  const displayedTrack = videoGreetingPlaying
+    ? { ...DJ_CARLOS_CHRISTMAS_VIDEO, subtitle: "YouTube" }
+    : active;
+  const playerVisible = started || videoGreetingPlaying;
 
   useEffect(() => {
     if (!nativeApp) return;
@@ -440,9 +483,9 @@ export function DjCarlosTvPage({
 
   useEffect(() => {
     document.documentElement.dataset.tvVideoPlaying =
-      active?.kind === "video" && snapshot?.playbackState === "playing" ? "true" : "false";
+      (videoGreetingPlaying || active?.kind === "video") && snapshot?.playbackState === "playing" ? "true" : "false";
     return () => { delete document.documentElement.dataset.tvVideoPlaying; };
-  }, [active?.kind, snapshot?.playbackState]);
+  }, [active?.kind, snapshot?.playbackState, videoGreetingPlaying]);
 
   useEffect(() => {
     const seek = (amount: number) => {
@@ -476,7 +519,7 @@ export function DjCarlosTvPage({
       }
 
       const current = document.activeElement;
-      const onPlayer = started && (
+      const onPlayer = playerVisible && (
         current === playerFrameRef.current ||
         current?.tagName === "IFRAME" && playerFrameRef.current?.contains(current)
       );
@@ -525,7 +568,7 @@ export function DjCarlosTvPage({
       delete tvWindow.firstListenTvRemote;
       window.removeEventListener("keydown", handleKeydown);
     };
-  }, [backToCollections, closeExpandedPlayer, fullscreen, pause, play, selectedAlbumId, selectedCompilationId, snapshot, started, view]);
+  }, [backToCollections, closeExpandedPlayer, fullscreen, pause, play, playerVisible, selectedAlbumId, selectedCompilationId, snapshot, view]);
 
   useEffect(() => {
     if (!nativeApp || new URLSearchParams(window.location.search).get("platform") !== "webos") return;
@@ -628,34 +671,35 @@ export function DjCarlosTvPage({
           ref={playerRef}
         >
           <div className={styles.nowPlaying}>
-            <span>{active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
-            <strong>{active?.title ?? "Elige una canción"}</strong>
-            <small>{active?.subtitle ?? "DJ Carlos Jimenez"}</small>
+            <span>{snapshot?.playbackState === "paused" ? "EN PAUSA" : videoGreetingPlaying ? "SALUDO NAVIDEÑO" : active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
+            <strong>{displayedTrack?.title ?? "Elige una canción"}</strong>
+            <small>{displayedTrack?.subtitle ?? "DJ Carlos Jimenez"}</small>
           </div>
           <div
             aria-label="Reproductor. OK pausa o reanuda. Izquierda y derecha retroceden y avanzan."
             className={styles.playerFrame}
-            data-tv-focus={started ? "true" : undefined}
+            data-tv-focus={playerVisible ? "true" : undefined}
             ref={playerFrameRef}
-            tabIndex={started ? 0 : -1}
+            tabIndex={playerVisible ? 0 : -1}
           >
-            {active && started ? (
+            {displayedTrack && playerVisible ? (
               <ProviderPlayer
                 artist="DJ Carlos Jimenez"
-                autoPlay={autoPlay}
+                autoPlay={videoGreetingPlaying ? !videoGreetingPaused : autoPlay}
                 controlChannel={CHANNEL}
-                coverUrl={active.coverUrl}
-                key={`${active.id}:${playerVersion}`}
-                link={active.link}
+                coverUrl={displayedTrack.coverUrl}
+                key={officialSite ? CHANNEL : `${active?.id}:${playerVersion}`}
+                link={displayedTrack.link}
                 locale="es"
-                onTelemetry={setSnapshot}
+                onTelemetry={handlePlayerTelemetry}
                 onTrustedPlaybackRequestReady={(request) => { requestPlaybackRef.current = request; }}
-                platform={detectDjCarlosPlatform(active.link)}
+                platform={detectDjCarlosPlatform(displayedTrack.link)}
                 preserveAutoPlayOnProviderPause
                 requireVisibleYouTubePlayback
                 tolerateSlowYouTubeStartup
                 songLoadedAt={config.updatedAt}
-                title={active.title}
+                title={displayedTrack.title}
+                youtubePlaybackRevision={officialSite ? playerVersion : undefined}
               />
             ) : active ? (
               <button className={styles.poster} data-tv-focus="true" onClick={play} type="button">
@@ -668,6 +712,12 @@ export function DjCarlosTvPage({
             )}
           </div>
           <div className={styles.controls}>
+            {videoGreetingPlaying && (
+              <button className={styles.primaryControl} data-tv-focus="true" onClick={() => {
+                skipVideoGreeting();
+                playerFrameRef.current?.focus({ preventScroll: true });
+              }} type="button">Omitir saludo</button>
+            )}
             <button aria-label="Anterior" data-tv-focus="true" onClick={() => jump(-1)} type="button"><SkipBack fill="currentColor" size={24} /></button>
             <button className={styles.primaryControl} data-tv-focus="true" onClick={play} type="button"><Play fill="currentColor" size={25} /> Reproducir</button>
             <button data-tv-focus="true" onClick={pause} type="button"><Pause fill="currentColor" size={23} /> Pausa</button>

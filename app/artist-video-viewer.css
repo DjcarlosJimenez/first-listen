@@ -2,6 +2,10 @@
   display: none;
 }
 
+.djcx-page .djcx-player-strip.is-player-docked[data-dj-video-greeting]:not(.is-video-viewer) .djcx-player-frame {
+  min-height: 212px;
+}
+
 body:has(.djcx-player-strip.is-video-viewer) {
   overflow: hidden;
 }

@@ -49,6 +49,8 @@ export default async function DjCarlosTvRoute({
   const headerStore = await headers();
   const config = await readTvConfig((headerStore.get("host") ?? "").toLowerCase());
   const { tvApp } = await searchParams;
+  const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"));
+  const season = activeDjCarlosSeason(config.seasonalAppearance);
   return <DjCarlosTvPage
     config={{
       album: config.album,
@@ -63,9 +65,10 @@ export default async function DjCarlosTvRoute({
       })),
       updatedAt: config.updatedAt,
     }}
+    greetingEnabled={officialSite && season === "navidad" && config.seasonalAppearance.greeting}
     nativeApp={tvApp === "1"}
-    officialSite={isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"))}
-    season={activeDjCarlosSeason(config.seasonalAppearance)}
+    officialSite={officialSite}
+    season={season}
     snow={config.seasonalAppearance.snow}
   />;
 }
