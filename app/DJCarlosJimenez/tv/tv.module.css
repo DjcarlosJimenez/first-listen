@@ -184,28 +184,6 @@
   padding: 24px;
 }
 
-.playerPanel:fullscreen,
-.playerPanel.nativeFullscreen {
-  background: #020610;
-  border: 0;
-  border-radius: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 28px 52px;
-}
-
-.playerPanel.nativeFullscreen {
-  inset: 0;
-  position: fixed;
-  z-index: 100;
-}
-
-.playerPanel:fullscreen .playerFrame,
-.nativeFullscreen .playerFrame {
-  aspect-ratio: auto;
-  min-height: 0;
-}
-
 .nowPlaying {
   display: grid;
   gap: 3px;
@@ -582,6 +560,68 @@
   .footer span:last-child {
     margin-left: 0;
   }
+}
+
+.playerPanel[data-tv-expanded] {
+  background: #000;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  left: 0;
+  padding: 0;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 1000;
+}
+
+.playerPanel[data-tv-expanded] .nowPlaying {
+  display: none;
+}
+
+.playerPanel[data-tv-expanded] .playerFrame {
+  aspect-ratio: auto;
+  background: #000;
+  border: 0;
+  border-radius: 0;
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+}
+
+.playerPanel[data-tv-expanded] .playerFrame:focus-visible {
+  outline-offset: -4px;
+}
+
+.playerPanel[data-tv-expanded] .playerFrame > :global(.provider-player) {
+  aspect-ratio: auto;
+  background: #000;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.playerPanel[data-tv-expanded] .playerFrame iframe {
+  display: block;
+}
+
+.playerPanel[data-tv-expanded] .controls {
+  background: #020610;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 0;
+  padding: 6px 12px;
+}
+
+.playerPanel[data-tv-expanded] .controls button {
+  min-height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {

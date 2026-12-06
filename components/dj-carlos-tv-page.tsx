@@ -167,6 +167,8 @@ export function DjCarlosTvPage({
   const [fullscreen, setFullscreen] = useState(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const playerFrameRef = useRef<HTMLDivElement>(null);
+  const fullscreenTriggerRef = useRef<HTMLElement | null>(null);
+  const browserFullscreenRef = useRef(false);
   const homeButtonRef = useRef<HTMLButtonElement>(null);
   const requestPlaybackRef = useRef<(() => void) | null>(null);
   const lastAdvanceRef = useRef("");
@@ -279,9 +281,39 @@ export function DjCarlosTvPage({
     setPlayerVersion((version) => version + 1);
   };
 
-  const chooseCard = (card: TvCard) => {
+  const expandPlayer = (trigger: HTMLElement) => {
+    const panel = playerRef.current;
+    if (!panel || fullscreen) return;
+    fullscreenTriggerRef.current = trigger;
+    setFullscreen(true);
+    window.requestAnimationFrame(() => playerFrameRef.current?.focus({ preventScroll: true }));
+    if (!nativeApp && document.fullscreenEnabled && !document.fullscreenElement) {
+      void panel.requestFullscreen?.().catch(() => undefined);
+    }
+  };
+
+  const leaveExpandedPlayer = useCallback(() => {
+    setFullscreen(false);
+    const trigger = fullscreenTriggerRef.current;
+    fullscreenTriggerRef.current = null;
+    if (trigger) window.requestAnimationFrame(() => trigger.focus());
+  }, []);
+
+  const closeExpandedPlayer = useCallback(() => {
+    if (document.fullscreenElement === playerRef.current) {
+      void document.exitFullscreen().then(leaveExpandedPlayer, leaveExpandedPlayer);
+      return;
+    }
+    leaveExpandedPlayer();
+  }, [leaveExpandedPlayer]);
+
+  const chooseCard = (card: TvCard, trigger: HTMLElement) => {
     if (card.action === "play") {
       selectPlayable(card);
+      if (card.kind === "video") {
+        expandPlayer(trigger);
+        return;
+      }
       playerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       window.requestAnimationFrame(() => {
         playerFrameRef.current?.focus({ preventScroll: true });
@@ -318,10 +350,24 @@ export function DjCarlosTvPage({
   }, [active, autoPlay, continuous, jump, playerVersion, queue.length, snapshot?.playbackState]);
 
   useEffect(() => {
-    const handleFullscreen = () => setFullscreen(document.fullscreenElement === playerRef.current);
+    const handleFullscreen = () => {
+      if (document.fullscreenElement === playerRef.current) {
+        browserFullscreenRef.current = true;
+      } else if (!document.fullscreenElement && browserFullscreenRef.current) {
+        browserFullscreenRef.current = false;
+        leaveExpandedPlayer();
+      }
+    };
     document.addEventListener("fullscreenchange", handleFullscreen);
     return () => document.removeEventListener("fullscreenchange", handleFullscreen);
-  }, []);
+  }, [leaveExpandedPlayer]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = overflow; };
+  }, [fullscreen]);
 
   const play = useCallback(() => {
     if (!active) return;
@@ -348,24 +394,6 @@ export function DjCarlosTvPage({
       window.removeEventListener("pagehide", pause);
     };
   }, [nativeApp, pause]);
-
-  const toggleFullscreen = async () => {
-    if (!playerRef.current) return;
-    if (nativeApp) {
-      setFullscreen((current) => !current);
-      playerFrameRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else {
-        await playerRef.current.requestFullscreen();
-        playerFrameRef.current?.focus({ preventScroll: true });
-      }
-    } catch {
-      playerFrameRef.current?.focus({ preventScroll: true });
-    }
-  };
 
   const backToCollections = useCallback(() => {
     setSelectedAlbumId("");
@@ -397,10 +425,10 @@ export function DjCarlosTvPage({
 
     const handleRemote = (key: string, activateButton: boolean) => {
       if (key === "Back" || key === "Escape") {
-        if (document.fullscreenElement) {
+        if (document.fullscreenElement && document.fullscreenElement !== playerRef.current) {
           void document.exitFullscreen().catch(() => undefined);
-        } else if (nativeApp && fullscreen) {
-          setFullscreen(false);
+        } else if (fullscreen) {
+          closeExpandedPlayer();
         } else if (selectedAlbumId || selectedCompilationId) {
           backToCollections();
         } else if (view !== "inicio") {
@@ -463,7 +491,7 @@ export function DjCarlosTvPage({
       delete tvWindow.firstListenTvRemote;
       window.removeEventListener("keydown", handleKeydown);
     };
-  }, [backToCollections, fullscreen, nativeApp, pause, play, selectedAlbumId, selectedCompilationId, snapshot, started, view]);
+  }, [backToCollections, closeExpandedPlayer, fullscreen, pause, play, selectedAlbumId, selectedCompilationId, snapshot, started, view]);
 
   useEffect(() => {
     if (!nativeApp || new URLSearchParams(window.location.search).get("platform") !== "webos") return;
@@ -532,7 +560,10 @@ export function DjCarlosTvPage({
         </div>
 
         <div
-          className={`${styles.playerPanel}${nativeApp && fullscreen ? ` ${styles.nativeFullscreen}` : ""}`}
+          aria-label={fullscreen ? "Reproductor en pantalla completa" : "Reproductor Smart TV"}
+          className={styles.playerPanel}
+          data-tv-expanded={fullscreen ? "true" : undefined}
+          role="region"
           ref={playerRef}
         >
           <div className={styles.nowPlaying}>
@@ -580,7 +611,14 @@ export function DjCarlosTvPage({
             <button data-tv-focus="true" onClick={pause} type="button"><Pause fill="currentColor" size={23} /> Pausa</button>
             <button aria-label="Siguiente" data-tv-focus="true" onClick={() => jump(1)} type="button"><SkipForward fill="currentColor" size={24} /></button>
             <button className={continuous ? styles.controlActive : undefined} data-tv-focus="true" onClick={() => setContinuous((value) => !value)} type="button"><RotateCw size={22} /> Continua {continuous ? "Sí" : "No"}</button>
-            <button data-tv-focus="true" onClick={() => void toggleFullscreen()} type="button">{fullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />} Pantalla</button>
+            <button
+              data-tv-focus="true"
+              onClick={(event) => fullscreen ? closeExpandedPlayer() : expandPlayer(event.currentTarget)}
+              type="button"
+            >
+              {fullscreen ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
+              {fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            </button>
           </div>
         </div>
       </section>
@@ -605,7 +643,7 @@ export function DjCarlosTvPage({
                 data-tv-card="true"
                 data-tv-focus="true"
                 key={`${card.action}-${card.id}`}
-                onClick={() => chooseCard(card)}
+                onClick={(event) => chooseCard(card, event.currentTarget)}
                 type="button"
               >
                 <span className={styles.cardImage}>
