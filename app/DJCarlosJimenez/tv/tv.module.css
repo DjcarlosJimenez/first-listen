@@ -1,10 +1,11 @@
 .tvRoot {
-  --tv-cyan: #39dcff;
-  --tv-violet: #8a72ff;
+  --tv-cyan: #5ce5ff;
+  --tv-violet: #8d7bff;
+  --tv-line: #5de9ff35;
   background:
-    radial-gradient(circle at 12% 2%, rgba(32, 188, 255, 0.2), transparent 30rem),
-    radial-gradient(circle at 90% 18%, rgba(112, 73, 255, 0.2), transparent 34rem),
-    linear-gradient(180deg, #020712 0%, #07101f 56%, #020610 100%);
+    radial-gradient(ellipse at 7% 0, #103745 0, transparent 44rem),
+    radial-gradient(ellipse at 94% 21rem, #211932 0, transparent 54rem),
+    #070a13;
   color: #f8fbff;
   font-family: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
   min-height: 100vh;
@@ -15,14 +16,27 @@
   align-items: center;
   border-bottom: 1px solid rgba(103, 221, 255, 0.18);
   display: grid;
-  gap: 24px;
-  grid-template-columns: 1fr auto 1fr;
-  min-height: 92px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 68px;
 }
 
-.topbar img {
-  height: auto;
-  object-fit: contain;
+.brandLine {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.brandLine strong {
+  font-size: clamp(1.08rem, 1.3vw, 1.45rem);
+  letter-spacing: -0.025em;
+}
+
+.brandLine span {
+  color: var(--tv-cyan);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
 .topbar :is(a, button) {
@@ -62,30 +76,21 @@
   width: fit-content;
 }
 
-.previewBadge {
-  align-items: center;
-  color: #8da4bd;
-  display: flex;
-  font-size: 0.84rem;
-  font-weight: 900;
-  gap: 9px;
-  letter-spacing: 0.12em;
-}
-
-.previewBadge span {
-  background: #5be7ff;
-  border-radius: 50%;
-  box-shadow: 0 0 18px rgba(91, 231, 255, 0.9);
-  height: 9px;
-  width: 9px;
-}
-
 .nav {
+  background: #090f1a;
+  border-radius: 0 0 16px 16px;
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding: 24px 2px 18px;
+  padding: 13px 8px;
+  position: sticky;
   scrollbar-width: none;
+  top: 0;
+  z-index: 12;
+}
+
+.tvRoot [data-tv-focus] {
+  scroll-margin-top: 90px;
 }
 
 .nav::-webkit-scrollbar {
@@ -93,6 +98,7 @@
 }
 
 .nav button,
+.heroPlay,
 .controls button,
 .catalog header > button,
 .moreCards {
@@ -113,8 +119,8 @@
 }
 
 .nav button {
-  flex: 0 0 auto;
-  min-width: 148px;
+  flex: 1 0 auto;
+  min-width: 115px;
 }
 
 .nav .navActive {
@@ -125,87 +131,223 @@
 }
 
 .stage {
+  align-items: start;
   display: grid;
-  gap: clamp(24px, 3vw, 48px);
-  grid-template-columns: minmax(340px, 0.72fr) minmax(620px, 1.28fr);
-  margin-top: 6px;
-}
-
-.artistIntro,
-.playerPanel,
-.catalog {
-  background:
-    linear-gradient(145deg, rgba(18, 35, 58, 0.78), rgba(5, 13, 27, 0.94)),
-    radial-gradient(circle at 20% 0%, rgba(57, 220, 255, 0.12), transparent 40%);
-  border: 1px solid rgba(91, 211, 255, 0.25);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.artistIntro {
-  align-items: center;
-  border-radius: 28px;
-  display: grid;
-  gap: 26px;
-  grid-template-columns: minmax(180px, 0.72fr) minmax(0, 1fr);
-  padding: clamp(28px, 3vw, 48px);
-}
-
-.artistLogo {
-  aspect-ratio: 1 / 1;
-  position: relative;
-  width: 100%;
-}
-
-.artistLogo img {
-  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 24px rgba(57, 220, 255, 0.22));
-  object-fit: contain;
-}
-
-.artistIntro > div:last-child > span,
-.catalog header span,
-.nowPlaying > span {
-  color: var(--tv-cyan);
-  font-size: 0.78rem;
-  font-weight: 950;
-  letter-spacing: 0.14em;
-}
-
-.artistIntro h1 {
-  font-size: clamp(2rem, 3vw, 3.6rem);
-  letter-spacing: -0.05em;
-  line-height: 0.98;
-  margin: 12px 0 14px;
-  text-wrap: balance;
-}
-
-.artistIntro p {
-  color: #aebed2;
-  font-size: clamp(1rem, 1.35vw, 1.3rem);
-  line-height: 1.45;
-  margin: 0;
-}
-
-.remoteHint {
-  color: #a4b5ca;
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.92rem;
-  gap: 10px;
+  gap: clamp(18px, 2vw, 34px);
+  grid-template-columns: minmax(330px, 0.75fr) minmax(0, 1.25fr);
   margin-top: 24px;
 }
 
-.remoteHint b {
-  background: rgba(54, 221, 255, 0.1);
-  border: 1px solid rgba(77, 222, 255, 0.32);
-  border-radius: 9px;
-  color: #e7faff;
-  padding: 4px 8px;
+.hero,
+.playerPanel,
+.catalog {
+  background: linear-gradient(145deg, #142236, #0b111e 78%);
+  border: 1px solid var(--tv-line);
+  box-shadow: 0 15px 38px #0104096e;
+}
+
+.hero {
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 16% 0, #1c3c59 0%, transparent 62%),
+    linear-gradient(115deg, #0c2233, #0c1422 54%, #211a2e);
+  border-radius: 26px;
+  display: grid;
+  gap: clamp(14px, 2vw, 36px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+  min-height: 260px;
+  overflow: hidden;
+  padding: clamp(22px, 2.4vw, 38px);
+  position: relative;
+}
+
+.hero::after {
+  background: linear-gradient(90deg, var(--tv-cyan), var(--tv-violet));
+  bottom: 0;
+  content: "";
+  height: 2px;
+  left: 5%;
+  position: absolute;
+  right: 5%;
+}
+
+.heroCopy,
+.heroIdentity {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.heroIdentity {
+  align-items: center;
+  display: flex;
+  gap: clamp(12px, 2vw, 30px);
+  justify-content: end;
+}
+
+.artistLogo,
+.artistPortrait {
+  flex: 0 1 auto;
+  position: relative;
+}
+
+.artistLogo {
+  height: clamp(130px, 12vw, 220px);
+  width: 66%;
+}
+
+.artistLogo img {
+  object-fit: contain;
+}
+
+.artistPortrait {
+  aspect-ratio: 4 / 5;
+  background: #071322;
+  border: 1px solid #70cdec88;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px #0007;
+  max-width: 154px;
+  overflow: hidden;
+  width: 28%;
+}
+
+.artistPortrait img {
+  object-fit: cover;
+}
+
+.eyebrow,
+.catalog header span,
+.nowPlaying > span {
+  color: var(--tv-cyan);
+  font-size: 0.81rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.heroCopy h1 {
+  color: #e8f9ff;
+  font-size: clamp(2.1rem, 3.35vw, 4.3rem);
+  letter-spacing: -0.058em;
+  line-height: 1.02;
+  margin: 10px 0 12px;
+  text-wrap: balance;
+}
+
+.heroCopy p {
+  color: #b7cbde;
+  font-size: clamp(1rem, 1.24vw, 1.25rem);
+  line-height: 1.4;
+  margin: 0 0 18px;
+}
+
+.heroPlay {
+  background: linear-gradient(120deg, var(--tv-cyan), #a094ff);
+  border-color: #b5ecff;
+  color: #071020;
+}
+
+.heroPlay:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.tvRoot[data-tv-season="navidad"] .hero {
+  background: linear-gradient(110deg, #112744, #152039 60%, #2b1830);
+  padding-top: clamp(34px, 2.8vw, 49px);
+}
+
+.tvRoot[data-tv-season="aniversario"] .hero {
+  background:
+    radial-gradient(ellipse at 16% 0, #3e2c59, transparent 65%),
+    linear-gradient(115deg, #152642, #21132c 72%, #453129);
+}
+
+.tvRoot[data-tv-season="aniversario"] .hero::after {
+  background: linear-gradient(90deg, var(--tv-cyan), #a988ff 59%, #ffd290);
+}
+
+.holidayDecor {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+}
+
+.holidayDecor::before,
+.holidayDecor::after {
+  background: url("/artist/dj-carlos-jimenez/navidad/pinos-nevados-tv-v1.webp") bottom center / contain no-repeat;
+  bottom: -14px;
+  content: "";
+  height: min(95%, 255px);
+  opacity: 0.55;
+  position: absolute;
+  width: clamp(100px, 15vw, 230px);
+}
+
+.holidayDecor::before {
+  left: -38px;
+}
+
+.holidayDecor::after {
+  right: -40px;
+  transform: scaleX(-1);
+}
+
+.holidayLights {
+  align-items: center;
+  border-bottom: 1px solid #a6bed76e;
+  border-radius: 0 0 48% 48% / 0 0 20px 20px;
+  display: flex;
+  height: 22px;
+  justify-content: space-around;
+  left: 1%;
+  position: absolute;
+  right: 1%;
+  top: -3px;
+}
+
+.holidayLights span {
+  background: currentColor;
+  border-radius: 50% 50% 44% 44%;
+  box-shadow: 0 0 8px currentColor;
+  height: 6px;
+  margin-top: 16px;
+  width: 5px;
+}
+
+.holidayLights span:nth-child(3n) {
+  margin-top: 21px;
+}
+
+.snow {
+  animation: snowDrift 18s linear infinite;
+  background-image:
+    radial-gradient(circle at 20% 25%, #effaff 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 75%, #effaff 0 1px, transparent 2px);
+  background-size: 142px 114px, 210px 114px;
+  bottom: 0;
+  left: 0;
+  opacity: 0.54;
+  position: absolute;
+  right: 0;
+  top: -114px;
+}
+
+@keyframes snowDrift {
+  to { transform: translateY(114px); }
 }
 
 .playerPanel {
-  border-radius: 28px;
+  border-radius: 23px;
   overflow: hidden;
-  padding: 24px;
+  padding: clamp(14px, 1.4vw, 24px);
 }
 
 .nowPlaying {
@@ -315,10 +457,10 @@
 }
 
 .controls {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: auto minmax(145px, 1fr) minmax(120px, 0.8fr) auto minmax(150px, 0.8fr) minmax(130px, 0.7fr);
-  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .controls button {
@@ -344,9 +486,9 @@
 }
 
 .catalog {
-  border-radius: 28px;
-  margin-top: 30px;
-  padding: 30px;
+  border-radius: 23px;
+  min-width: 0;
+  padding: clamp(16px, 1.55vw, 26px);
 }
 
 .catalog > header {
@@ -372,8 +514,8 @@
 
 .cardGrid {
   display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 1.3vw, 20px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .card {
@@ -430,8 +572,8 @@
 .cardCopy {
   display: grid;
   gap: 5px;
-  min-height: 112px;
-  padding: 16px 17px 18px;
+  min-height: 98px;
+  padding: 12px 14px 15px;
 }
 
 .cardCopy small {
@@ -496,25 +638,9 @@
   margin-left: auto;
 }
 
-@media (max-width: 1500px) {
-  .stage {
-    grid-template-columns: minmax(300px, 0.68fr) minmax(520px, 1.32fr);
-  }
-
-  .artistIntro {
-    grid-template-columns: 150px minmax(0, 1fr);
-  }
-
+@media (min-width: 1700px) {
   .cardGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .controls {
-    grid-template-columns: auto 1fr 0.8fr auto;
-  }
-
-  .controls button:nth-last-child(-n + 2) {
-    grid-column: span 2;
   }
 }
 
@@ -523,20 +649,8 @@
     padding-inline: 28px;
   }
 
-  .topbar {
-    grid-template-columns: 1fr auto;
-  }
-
-  .previewBadge {
-    display: none;
-  }
-
   .stage {
     grid-template-columns: 1fr;
-  }
-
-  .artistIntro {
-    grid-template-columns: minmax(170px, 0.55fr) minmax(0, 1fr);
   }
 
   .cardGrid {
@@ -549,41 +663,36 @@
     padding-inline: 16px;
   }
 
-  .topbar img {
-    width: 160px;
+  .topbar :is(a, button) {
+    font-size: 0.84rem;
+    padding: 8px 10px;
   }
 
-  .topbar a {
-    font-size: 0.86rem;
-    padding: 10px 12px;
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .artistIntro {
-    grid-template-columns: 1fr;
-    text-align: center;
+  .heroIdentity {
+    justify-content: center;
+  }
+
+  .artistPortrait {
+    max-width: 100px;
   }
 
   .artistLogo {
-    margin-inline: auto;
-    width: min(66vw, 260px);
+    height: clamp(130px, 29vw, 194px);
   }
 
-  .remoteHint {
-    justify-content: center;
+  .nav button {
+    min-width: auto;
+    padding-inline: 14px;
   }
 
   .playerPanel,
   .catalog {
     border-radius: 22px;
     padding: 17px;
-  }
-
-  .controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .controls button:nth-last-child(-n + 2) {
-    grid-column: auto;
   }
 
   .cardGrid {
@@ -663,6 +772,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .snow {
+    animation: none;
+    top: 0;
+  }
+
   .tvRoot *,
   .tvRoot *::before,
   .tvRoot *::after {

@@ -17,6 +17,7 @@ import {
   RotateCw,
   SkipBack,
   SkipForward,
+  Sparkles,
   Trophy,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -30,6 +31,7 @@ import {
   type DjCarlosPageConfig,
   type DjCarlosTrack,
 } from "@/lib/dj-carlos-page";
+import type { DjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import { dispatchWorkspaceV2PlaybackCommand } from "@/lib/workspace-v2";
 import styles from "@/app/DJCarlosJimenez/tv/tv.module.css";
 
@@ -65,17 +67,22 @@ type TvTrack = Pick<DjCarlosTrack, "id" | "albumId" | "section" | "title" | "sub
 type TvCompilationTrack = Pick<DjCarlosCompilation["tracks"][number], "id" | "title" | "link">;
 type TvCompilation = Pick<DjCarlosCompilation, "id" | "enabled" | "title" | "description" | "coverUrl"> & { tracks: TvCompilationTrack[] };
 type TvConfig = Pick<DjCarlosPageConfig, "album" | "albums" | "primaryPlayback" | "updatedAt"> & {
-  identity: Pick<DjCarlosPageConfig["identity"], "logoUrl">;
+  identity: Pick<DjCarlosPageConfig["identity"], "logoUrl" | "portraitUrl">;
   tracks: TvTrack[];
   compilations: TvCompilation[];
 };
 
 const CHANNEL = "dj-carlos-tv";
 const PAGE_SIZE = 8;
+const CHRISTMAS_LOGO = "/artist/dj-carlos-jimenez/navidad/logo-trineo-tv-v1.webp";
+const CHRISTMAS_LIGHTS = ["#ffc876", "#ff788d", "#81eeed", "#a6dcff"];
 
 function tvArtwork(src: string) {
   if (/^\/artist\/dj-carlos-jimenez\/logo\.png(?:\?|$)/.test(src)) {
     return "/artist/dj-carlos-jimenez/logo-tv-v1.png";
+  }
+  if (/^\/artist\/dj-carlos-jimenez\/portrait\.png(?:\?|$)/.test(src)) {
+    return "/artist/dj-carlos-jimenez/portrait-tv-v1.jpg";
   }
   return src.replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)(?:hqdefault|sddefault|maxresdefault)\.jpg$/, "$1mqdefault.jpg");
 }
@@ -169,17 +176,19 @@ type TvWindow = Window & { firstListenTvRemote?: (key: string) => boolean };
 export function DjCarlosTvPage({
   config,
   nativeApp = false,
+  season,
+  snow,
 }: {
   config: TvConfig;
   nativeApp?: boolean;
+  season: DjCarlosSeason;
+  snow: boolean;
 }) {
   const [view, setView] = useState<TvView>("inicio");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { installed, installing, nativePromptAvailable, requestInstall } = usePwaInstall();
   const [selectedAlbumId, setSelectedAlbumId] = useState("");
   const [selectedCompilationId, setSelectedCompilationId] = useState("");
-  const [queue, setQueue] = useState<TvPlayable[]>([]);
-  const [active, setActive] = useState<TvPlayable | null>(null);
   const [started, setStarted] = useState(false);
   const [autoPlay, setAutoPlay] = useState(false);
   const [continuous, setContinuous] = useState(true);
@@ -227,13 +236,9 @@ export function DjCarlosTvPage({
     return isPlayableDjCarlosLink(album.link) ? [playableFromAlbum(album)] : topTen;
   }, [albumTracks, config.album, config.albums, config.compilations, config.primaryPlayback, config.tracks, topTen, videos]);
 
-  useEffect(() => {
-    const initial = primaryQueue[0] ?? topTen[0] ?? albumTracks[0] ?? videos[0] ?? null;
-    if (!active && initial) {
-      setActive(initial);
-      setQueue(primaryQueue.length ? primaryQueue : [initial]);
-    }
-  }, [active, albumTracks, primaryQueue, topTen, videos]);
+  const firstPlayable = primaryQueue[0] ?? topTen[0] ?? albumTracks[0] ?? videos[0] ?? null;
+  const [active, setActive] = useState<TvPlayable | null>(firstPlayable);
+  const [queue, setQueue] = useState<TvPlayable[]>(primaryQueue.length ? primaryQueue : firstPlayable ? [firstPlayable] : []);
 
   const selectedAlbum = config.albums.find((album) => album.id === selectedAlbumId);
   const selectedCompilation = config.compilations.find((compilation) => compilation.id === selectedCompilationId);
@@ -541,21 +546,21 @@ export function DjCarlosTvPage({
   }, [nativeApp]);
 
   return (
-    <main className={styles.tvRoot}>
+    <main className={styles.tvRoot} data-tv-season={season} data-tv-snow={season === "navidad" && snow ? "true" : undefined}>
       <header className={styles.topbar}>
-        <Image alt="FirstListen" height={54} priority src="/brand/first-listen-wordmark.png" unoptimized width={230} />
+        <div className={styles.brandLine}>
+          <strong>DJ Carlos Jiménez</strong>
+          <span>Smart TV</span>
+        </div>
         {!nativeApp && (
-          <>
-            <div className={styles.previewBadge}><span /> VERSIÓN TV</div>
-            <div className={styles.topbarActions}>
+          <div className={styles.topbarActions}>
               {nativePromptAvailable && !installed && (
                 <button data-tv-focus="true" disabled={installing} onClick={() => void requestInstall()} type="button">
                   <Download size={20} /> {installing ? "Abriendo instalación…" : "Instalar DJ Carlos"}
                 </button>
               )}
               <Link data-tv-focus="true" href="/DJCarlosJimenez" prefetch={false}><ArrowLeft size={20} /> Página web</Link>
-            </div>
-          </>
+          </div>
         )}
       </header>
 
@@ -578,19 +583,38 @@ export function DjCarlosTvPage({
         })}
       </nav>
 
-      <section className={styles.stage}>
-        <div className={styles.artistIntro}>
-          <div className={styles.artistLogo}>
-            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 1100px) 42vw, 360px" src={tvArtwork(config.identity.logoUrl)} unoptimized />
+      <section className={styles.hero} aria-labelledby="tv-artist-title">
+        {season === "navidad" && (
+          <div className={styles.holidayDecor} aria-hidden="true">
+            <div className={styles.holidayLights}>
+              {Array.from({ length: 18 }, (_, index) => (
+                <span key={index} style={{ color: CHRISTMAS_LIGHTS[index % CHRISTMAS_LIGHTS.length] }} />
+              ))}
+            </div>
+            {snow && <div className={styles.snow} />}
           </div>
-          <div>
-            <span>PÁGINA OFICIAL PARA TV</span>
-            <h1>DJ Carlos Jiménez en Smart TV</h1>
-            <p>Explora álbumes, canciones y videos con las flechas del control remoto.</p>
-            <div className={styles.remoteHint}><b>← ↑ ↓ →</b> Navegar <b>OK</b> Elegir</div>
+        )}
+        <div className={styles.heroCopy}>
+          <span className={styles.eyebrow}><Sparkles size={18} aria-hidden="true" /> Página oficial</span>
+          <h1 id="tv-artist-title">DJ Carlos Jiménez</h1>
+          <p>Álbumes, canciones y videos oficiales en tu televisor.</p>
+          <button className={styles.heroPlay} data-tv-focus="true" disabled={!active} onClick={play} type="button">
+            <Play fill="currentColor" size={20} aria-hidden="true" /> Reproducir selección
+          </button>
+        </div>
+        <div className={styles.heroIdentity}>
+          {config.identity.portraitUrl && (
+            <div className={styles.artistPortrait}>
+              <Image alt="" fill sizes="(max-width: 760px) 24vw, 160px" src={tvArtwork(config.identity.portraitUrl)} unoptimized />
+            </div>
+          )}
+          <div className={styles.artistLogo}>
+            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 760px) 62vw, 430px" src={season === "navidad" ? CHRISTMAS_LOGO : tvArtwork(config.identity.logoUrl)} unoptimized />
           </div>
         </div>
+      </section>
 
+      <div className={styles.stage}>
         <div
           aria-label={fullscreen ? "Reproductor en pantalla completa" : "Reproductor Smart TV"}
           className={styles.playerPanel}
@@ -599,7 +623,7 @@ export function DjCarlosTvPage({
           ref={playerRef}
         >
           <div className={styles.nowPlaying}>
-            <span>{active?.kind === "video" ? "VIDEO SELECCIONADO" : "REPRODUCCIÓN PRINCIPAL"}</span>
+            <span>{active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
             <strong>{active?.title ?? "Elige una canción"}</strong>
             <small>{active?.subtitle ?? "DJ Carlos Jimenez"}</small>
           </div>
@@ -654,58 +678,58 @@ export function DjCarlosTvPage({
             </button>
           </div>
         </div>
-      </section>
 
-      <section className={styles.catalog}>
-        <header>
-          <div>
-            <span>{view === "videos" ? "CINE EN CASA" : "CATÁLOGO OFICIAL"}</span>
-            <h2>{sectionTitle}</h2>
-            <p>{sectionDescription}</p>
-          </div>
-          {(selectedAlbum || selectedCompilation) && (
-            <button data-tv-focus="true" onClick={backToCollections} type="button"><ArrowLeft size={20} /> Volver</button>
+        <section className={styles.catalog}>
+          <header>
+            <div>
+              <span>{view === "videos" ? "CINE EN CASA" : "CATÁLOGO OFICIAL"}</span>
+              <h2>{sectionTitle}</h2>
+              <p>{sectionDescription}</p>
+            </div>
+            {(selectedAlbum || selectedCompilation) && (
+              <button data-tv-focus="true" onClick={backToCollections} type="button"><ArrowLeft size={20} /> Volver</button>
+            )}
+          </header>
+
+          {cards.length ? (
+            <div className={styles.cardGrid}>
+              {cards.slice(0, visibleCount).map((card) => (
+                <button
+                  className={`${styles.card} ${active?.id === card.id ? styles.cardPlaying : ""}`}
+                  data-tv-card="true"
+                  data-tv-focus="true"
+                  key={`${card.action}-${card.id}`}
+                  onClick={(event) => chooseCard(card, event.currentTarget)}
+                  type="button"
+                >
+                  <span className={styles.cardImage}>
+                    <Image alt="" fill sizes="(max-width: 1100px) 32vw, 260px" src={tvArtwork(card.coverUrl || config.identity.logoUrl)} unoptimized />
+                    <i>{card.action === "play" && card.kind === "video" ? <Film size={22} /> : card.action === "play" ? <Play fill="currentColor" size={22} /> : <Disc3 size={22} />}</i>
+                  </span>
+                  <span className={styles.cardCopy}>
+                    <small>{card.action === "album" ? "ÁLBUM" : card.action === "compilation" ? "LISTA" : card.kind === "video" ? "VIDEO" : "CANCIÓN"}</small>
+                    <strong>{card.title}</strong>
+                    <em>{card.subtitle}</em>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptyCatalog}>Esta sección estará disponible cuando tenga contenido asignado.</div>
           )}
-        </header>
-
-        {cards.length ? (
-          <div className={styles.cardGrid}>
-            {cards.slice(0, visibleCount).map((card) => (
-              <button
-                className={`${styles.card} ${active?.id === card.id ? styles.cardPlaying : ""}`}
-                data-tv-card="true"
-                data-tv-focus="true"
-                key={`${card.action}-${card.id}`}
-                onClick={(event) => chooseCard(card, event.currentTarget)}
-                type="button"
-              >
-                <span className={styles.cardImage}>
-                  <Image alt="" fill sizes="(max-width: 1100px) 32vw, 260px" src={tvArtwork(card.coverUrl || config.identity.logoUrl)} unoptimized />
-                  <i>{card.action === "play" && card.kind === "video" ? <Film size={22} /> : card.action === "play" ? <Play fill="currentColor" size={22} /> : <Disc3 size={22} />}</i>
-                </span>
-                <span className={styles.cardCopy}>
-                  <small>{card.action === "album" ? "ÁLBUM" : card.action === "compilation" ? "LISTA" : card.kind === "video" ? "VIDEO" : "CANCIÓN"}</small>
-                  <strong>{card.title}</strong>
-                  <em>{card.subtitle}</em>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.emptyCatalog}>Esta sección estará disponible cuando tenga contenido asignado.</div>
-        )}
-        {visibleCount < cards.length && <button
-          className={styles.moreCards}
-          data-tv-focus="true"
-          onClick={() => {
-            setVisibleCount((count) => count + PAGE_SIZE);
-            window.requestAnimationFrame(() => {
-              document.querySelectorAll<HTMLElement>("[data-tv-card='true']")[visibleCount]?.focus();
-            });
-          }}
-          type="button"
-        >Ver más ({cards.length - visibleCount})</button>}
-      </section>
+          {visibleCount < cards.length && <button
+            className={styles.moreCards}
+            data-tv-focus="true"
+            onClick={() => {
+              setVisibleCount((count) => count + PAGE_SIZE);
+              window.requestAnimationFrame(() => {
+                document.querySelectorAll<HTMLElement>("[data-tv-card='true']")[visibleCount]?.focus();
+              });
+            }}
+            type="button"
+          >Ver más ({cards.length - visibleCount})</button>}
+        </section>
+      </div>
 
       {!nativeApp && !installed && !nativePromptAvailable && (
         <details className={styles.installHelp}>
