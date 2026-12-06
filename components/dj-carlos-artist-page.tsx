@@ -1748,6 +1748,9 @@ export function DjCarlosArtistPage({
           <h1>{isAlbumDetail ? album.title : "DJ Carlos Jimenez"}</h1>
           <p>{isAlbumDetail ? album.description : album.subtitle}</p>
           <div className="djcx-hero-actions">
+            {!isAlbumDetail && officialSite && (
+              <Link href="/tv" prefetch={false}><Video size={17} /> Smart TV</Link>
+            )}
             <button onClick={playAlbum} type="button">
               <Disc3 size={17} />
               {isAlbumDetail ? "Reproducir este album" : "Reproducir album"}

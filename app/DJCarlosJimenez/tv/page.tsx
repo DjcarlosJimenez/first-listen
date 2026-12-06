@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { DjCarlosTvPage } from "@/components/dj-carlos-tv-page";
 import { normalizeDjCarlosPageConfig } from "@/lib/dj-carlos-page";
 import djCarlosProductionSnapshot from "@/lib/dj-carlos-page-production-snapshot.json";
-import { readDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
+import { readStoredDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ async function readTvConfig(host: string) {
     try {
       const response = await fetch("https://www.firstlisten.net/DJCarlosJimenez/config", {
         cache: "no-store",
+        signal: AbortSignal.timeout(2500),
       });
       if (response.ok) {
         const payload = await response.json() as { config?: unknown };
@@ -29,7 +30,7 @@ async function readTvConfig(host: string) {
     }
     return normalizeDjCarlosPageConfig(djCarlosProductionSnapshot);
   }
-  return readDjCarlosPageConfig();
+  return readStoredDjCarlosPageConfig();
 }
 
 export default async function DjCarlosTvRoute({
@@ -40,5 +41,20 @@ export default async function DjCarlosTvRoute({
   const headerStore = await headers();
   const config = await readTvConfig((headerStore.get("host") ?? "").toLowerCase());
   const { tvApp } = await searchParams;
-  return <DjCarlosTvPage config={config} nativeApp={tvApp === "1"} />;
+  return <DjCarlosTvPage
+    config={{
+      album: config.album,
+      albums: config.albums,
+      compilations: config.compilations.map(({ id, enabled, title, description, coverUrl, tracks }) => ({
+        id, enabled, title, description, coverUrl, tracks: tracks.map(({ id, title, link }) => ({ id, title, link })),
+      })),
+      identity: { logoUrl: config.identity.logoUrl },
+      primaryPlayback: config.primaryPlayback,
+      tracks: config.tracks.map(({ id, albumId, section, title, subtitle, mood, coverUrl, link }) => ({
+        id, albumId, section, title, subtitle, mood, coverUrl, link,
+      })),
+      updatedAt: config.updatedAt,
+    }}
+    nativeApp={tvApp === "1"}
+  />;
 }

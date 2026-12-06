@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Disc3,
+  Download,
   Film,
   Home,
   ListMusic,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
+import { usePwaInstall } from "@/components/pwa-install-prompt";
 import {
   detectDjCarlosPlatform,
   isPlayableDjCarlosLink,
@@ -59,7 +61,24 @@ type TvCard =
       coverUrl: string;
     };
 
+type TvTrack = Pick<DjCarlosTrack, "id" | "albumId" | "section" | "title" | "subtitle" | "mood" | "coverUrl" | "link">;
+type TvCompilationTrack = Pick<DjCarlosCompilation["tracks"][number], "id" | "title" | "link">;
+type TvCompilation = Pick<DjCarlosCompilation, "id" | "enabled" | "title" | "description" | "coverUrl"> & { tracks: TvCompilationTrack[] };
+type TvConfig = Pick<DjCarlosPageConfig, "album" | "albums" | "primaryPlayback" | "updatedAt"> & {
+  identity: Pick<DjCarlosPageConfig["identity"], "logoUrl">;
+  tracks: TvTrack[];
+  compilations: TvCompilation[];
+};
+
 const CHANNEL = "dj-carlos-tv";
+const PAGE_SIZE = 8;
+
+function tvArtwork(src: string) {
+  if (/^\/artist\/dj-carlos-jimenez\/logo\.png(?:\?|$)/.test(src)) {
+    return "/artist/dj-carlos-jimenez/logo-tv-v1.png";
+  }
+  return src.replace(/^(https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/)(?:hqdefault|sddefault|maxresdefault)\.jpg$/, "$1mqdefault.jpg");
+}
 
 const REMOTE_KEY_CODES: Record<number, string> = {
   13: "Enter",
@@ -85,7 +104,7 @@ const NAV_ITEMS: Array<{ id: TvView; label: string; icon: typeof Home }> = [
   { id: "listas", label: "Listas", icon: ListMusic },
 ];
 
-function playableFromTrack(track: DjCarlosTrack): TvPlayable {
+function playableFromTrack(track: TvTrack): TvPlayable {
   return {
     id: track.id,
     title: track.title,
@@ -107,7 +126,7 @@ function playableFromAlbum(album: DjCarlosAlbum): TvPlayable {
   };
 }
 
-function playableFromCompilation(compilation: DjCarlosCompilation, track: DjCarlosCompilation["tracks"][number]): TvPlayable {
+function playableFromCompilation(compilation: TvCompilation, track: TvCompilationTrack): TvPlayable {
   return {
     id: `compilation-${compilation.id}-${track.id}`,
     title: track.title,
@@ -151,10 +170,12 @@ export function DjCarlosTvPage({
   config,
   nativeApp = false,
 }: {
-  config: DjCarlosPageConfig;
+  config: TvConfig;
   nativeApp?: boolean;
 }) {
   const [view, setView] = useState<TvView>("inicio");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const { installed, installing, nativePromptAvailable, requestInstall } = usePwaInstall();
   const [selectedAlbumId, setSelectedAlbumId] = useState("");
   const [selectedCompilationId, setSelectedCompilationId] = useState("");
   const [queue, setQueue] = useState<TvPlayable[]>([]);
@@ -266,6 +287,7 @@ export function DjCarlosTvPage({
   }, []);
 
   const changeView = (nextView: TvView) => {
+    setVisibleCount(PAGE_SIZE);
     setView(nextView);
     setSelectedAlbumId("");
     setSelectedCompilationId("");
@@ -320,6 +342,7 @@ export function DjCarlosTvPage({
       });
       return;
     }
+    setVisibleCount(PAGE_SIZE);
     if (card.action === "album") {
       setSelectedAlbumId(card.id);
     } else {
@@ -396,6 +419,7 @@ export function DjCarlosTvPage({
   }, [nativeApp, pause]);
 
   const backToCollections = useCallback(() => {
+    setVisibleCount(PAGE_SIZE);
     setSelectedAlbumId("");
     setSelectedCompilationId("");
     focusFirstCard();
@@ -432,6 +456,7 @@ export function DjCarlosTvPage({
         } else if (selectedAlbumId || selectedCompilationId) {
           backToCollections();
         } else if (view !== "inicio") {
+          setVisibleCount(PAGE_SIZE);
           setView("inicio");
           homeButtonRef.current?.focus({ preventScroll: true });
           window.scrollTo({ top: 0 });
@@ -462,7 +487,7 @@ export function DjCarlosTvPage({
         return true;
       }
       if (key === "Enter" && activateButton && current instanceof HTMLElement) {
-        if (!current.matches("button, a[href]")) return false;
+        if (!current.matches("button, a[href], summary")) return false;
         current.click();
         return true;
       }
@@ -522,7 +547,14 @@ export function DjCarlosTvPage({
         {!nativeApp && (
           <>
             <div className={styles.previewBadge}><span /> VERSIÓN TV</div>
-            <Link data-tv-focus="true" href="/DJCarlosJimenez"><ArrowLeft size={20} /> Página web</Link>
+            <div className={styles.topbarActions}>
+              {nativePromptAvailable && !installed && (
+                <button data-tv-focus="true" disabled={installing} onClick={() => void requestInstall()} type="button">
+                  <Download size={20} /> {installing ? "Abriendo instalación…" : "Instalar DJ Carlos"}
+                </button>
+              )}
+              <Link data-tv-focus="true" href="/DJCarlosJimenez" prefetch={false}><ArrowLeft size={20} /> Página web</Link>
+            </div>
           </>
         )}
       </header>
@@ -549,7 +581,7 @@ export function DjCarlosTvPage({
       <section className={styles.stage}>
         <div className={styles.artistIntro}>
           <div className={styles.artistLogo}>
-            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 1100px) 42vw, 360px" src={config.identity.logoUrl} unoptimized />
+            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 1100px) 42vw, 360px" src={tvArtwork(config.identity.logoUrl)} unoptimized />
           </div>
           <div>
             <span>PÁGINA OFICIAL PARA TV</span>
@@ -592,12 +624,13 @@ export function DjCarlosTvPage({
                 platform={detectDjCarlosPlatform(active.link)}
                 preserveAutoPlayOnProviderPause
                 requireVisibleYouTubePlayback
+                tolerateSlowYouTubeStartup
                 songLoadedAt={config.updatedAt}
                 title={active.title}
               />
             ) : active ? (
               <button className={styles.poster} data-tv-focus="true" onClick={play} type="button">
-                <Image alt="" fill priority sizes="(max-width: 1100px) 82vw, 620px" src={active.coverUrl} unoptimized />
+                <Image alt="" fill sizes="(max-width: 1100px) 82vw, 620px" src={tvArtwork(active.coverUrl)} unoptimized />
                 <span><Play fill="currentColor" size={36} /></span>
                 <b>Reproducir selección</b>
               </button>
@@ -637,7 +670,7 @@ export function DjCarlosTvPage({
 
         {cards.length ? (
           <div className={styles.cardGrid}>
-            {cards.map((card) => (
+            {cards.slice(0, visibleCount).map((card) => (
               <button
                 className={`${styles.card} ${active?.id === card.id ? styles.cardPlaying : ""}`}
                 data-tv-card="true"
@@ -647,7 +680,7 @@ export function DjCarlosTvPage({
                 type="button"
               >
                 <span className={styles.cardImage}>
-                  <Image alt="" fill sizes="(max-width: 1100px) 32vw, 260px" src={card.coverUrl || config.identity.logoUrl} unoptimized />
+                  <Image alt="" fill sizes="(max-width: 1100px) 32vw, 260px" src={tvArtwork(card.coverUrl || config.identity.logoUrl)} unoptimized />
                   <i>{card.action === "play" && card.kind === "video" ? <Film size={22} /> : card.action === "play" ? <Play fill="currentColor" size={22} /> : <Disc3 size={22} />}</i>
                 </span>
                 <span className={styles.cardCopy}>
@@ -661,7 +694,25 @@ export function DjCarlosTvPage({
         ) : (
           <div className={styles.emptyCatalog}>Esta sección estará disponible cuando tenga contenido asignado.</div>
         )}
+        {visibleCount < cards.length && <button
+          className={styles.moreCards}
+          data-tv-focus="true"
+          onClick={() => {
+            setVisibleCount((count) => count + PAGE_SIZE);
+            window.requestAnimationFrame(() => {
+              document.querySelectorAll<HTMLElement>("[data-tv-card='true']")[visibleCount]?.focus();
+            });
+          }}
+          type="button"
+        >Ver más ({cards.length - visibleCount})</button>}
       </section>
+
+      {!nativeApp && !installed && !nativePromptAvailable && (
+        <details className={styles.installHelp}>
+          <summary data-tv-focus="true">Guardar acceso a Smart TV</summary>
+          <p>Guarda esta página en los favoritos del navegador del televisor. Si el navegador ofrece instalarla, aparecerá el botón Instalar DJ Carlos.</p>
+        </details>
+      )}
 
       <footer className={styles.footer}>
         <span><b>Flechas</b> mover</span>

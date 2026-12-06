@@ -193,6 +193,8 @@ const YOUTUBE_API_SRC = "https://www.youtube.com/iframe_api";
 const SOUNDCLOUD_API_SRC = "https://w.soundcloud.com/player/api.js";
 const SPOTIFY_API_SRC = "https://open.spotify.com/embed/iframe-api/v1";
 const MAX_INITIALIZATION_ATTEMPTS = 3;
+const TV_CONNECTION_NOTICE_MS = 10000;
+const TV_YOUTUBE_API_TIMEOUT_MS = 45000;
 const USER_CLICK_PLAY_DEDUPE_MS = 850;
 const AUTOPLAY_RETRY_DELAYS_MS = [0, 250, 750, 1500, 2500, 4000, 6000];
 const AUTOPLAY_FALLBACK_DELAY_MS =
@@ -201,7 +203,7 @@ let youtubeApiPromise: Promise<YouTubeApi> | null = null;
 let soundCloudApiPromise: Promise<SoundCloudApi> | null = null;
 let spotifyApiPromise: Promise<SpotifyIframeApi> | null = null;
 
-function loadYouTubeApi() {
+function loadYouTubeApi(timeoutMs = 15000) {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (youtubeApiPromise) return youtubeApiPromise;
 
@@ -236,7 +238,7 @@ function loadYouTubeApi() {
     const poll = window.setInterval(() => finish(window.YT), 50);
     const timeout = window.setTimeout(
       () => fail("YouTube IFrame API did not become ready."),
-      15000,
+      timeoutMs,
     );
     let script = document.querySelector<HTMLScriptElement>(
       `script[src="${YOUTUBE_API_SRC}"]`,
@@ -247,11 +249,10 @@ function loadYouTubeApi() {
       script.src = YOUTUBE_API_SRC;
       document.head.append(script);
     }
-    script.addEventListener(
-      "error",
-      () => fail("YouTube IFrame API failed to load."),
-      { once: true },
-    );
+    script.addEventListener("error", () => {
+      script.remove();
+      fail("YouTube IFrame API failed to load.");
+    }, { once: true });
   }).catch((error) => {
     youtubeApiPromise = null;
     throw error;
@@ -390,6 +391,7 @@ export function ProviderPlayer({
   controlChannel,
   preserveAutoPlayOnProviderPause = false,
   requireVisibleYouTubePlayback = false,
+  tolerateSlowYouTubeStartup = false,
   skipExternalRedirectWarning = false,
   onExternalRedirectPreferenceChange,
 }: {
@@ -408,6 +410,7 @@ export function ProviderPlayer({
   controlChannel?: string;
   preserveAutoPlayOnProviderPause?: boolean;
   requireVisibleYouTubePlayback?: boolean;
+  tolerateSlowYouTubeStartup?: boolean;
   skipExternalRedirectWarning?: boolean;
   onExternalRedirectPreferenceChange?: (disabled: boolean) => void;
 }) {
@@ -435,6 +438,7 @@ export function ProviderPlayer({
   const [iframeLoadedAt, setIframeLoadedAt] = useState<string | null>(null);
   const [providerReadyAt, setProviderReadyAt] = useState<string | null>(null);
   const [initializationAttempt, setInitializationAttempt] = useState(1);
+  const [slowConnection, setSlowConnection] = useState(false);
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [playbackState, setPlaybackState] = useState<PlaybackState>("loading");
   const [currentTime, setCurrentTime] = useState(0);
@@ -489,6 +493,7 @@ export function ProviderPlayer({
   const spanish = locale === "es";
   const externalContent = isExternalPlatform(platform);
   const youtubeTelemetryActive = embed?.telemetry === "youtube_iframe_api";
+  const slowYoutubeStartup = tolerateSlowYouTubeStartup && youtubeTelemetryActive;
   const iframeSrc =
     youtubeTelemetryActive
       ? youtubeFrameSrc ?? embed.src
@@ -959,6 +964,7 @@ export function ProviderPlayer({
     setIframeLoadedAt(null);
     setProviderReadyAt(null);
     setInitializationAttempt(1);
+    setSlowConnection(false);
     setShowAutoplayFallback(false);
     setYoutubeFrameSrc(null);
   }, [clearAutoplayRetryTimers, link, platform]);
@@ -1405,7 +1411,7 @@ export function ProviderPlayer({
   }, [autoPlay, embed, emitTelemetry, link, markProviderError, title]);
 
   useEffect(() => {
-    if (!embed || status !== "loading") return;
+    if (!embed || status !== "loading" || slowYoutubeStartup) return;
     const timeout = window.setTimeout(() => {
       if (initializationAttempt < MAX_INITIALIZATION_ATTEMPTS) {
         console.warn("[First Listen player] Initialization timed out; retrying", {
@@ -1441,8 +1447,22 @@ export function ProviderPlayer({
     markProviderError,
     platform,
     status,
+    slowYoutubeStartup,
     title,
   ]);
+
+  useEffect(() => {
+    if (!slowYoutubeStartup || status !== "loading") return;
+    const notice = window.setTimeout(() => setSlowConnection(true), TV_CONNECTION_NOTICE_MS);
+    return () => window.clearTimeout(notice);
+  }, [initializationAttempt, slowYoutubeStartup, status]);
+
+  useEffect(() => {
+    if (slowYoutubeStartup && iframeSrc) {
+      // Fetch the control API while YouTube loads its iframe.
+      void loadYouTubeApi(TV_YOUTUBE_API_TIMEOUT_MS).catch(() => undefined);
+    }
+  }, [iframeSrc, initializationAttempt, slowYoutubeStartup]);
 
   useEffect(() => {
     if (
@@ -1458,7 +1478,7 @@ export function ProviderPlayer({
     let disposed = false;
     let player: YouTubePlayer | null = null;
 
-    loadYouTubeApi()
+    loadYouTubeApi(slowYoutubeStartup ? TV_YOUTUBE_API_TIMEOUT_MS : undefined)
       .then((api) => {
         if (disposed || !iframeRef.current) return;
         new api.Player(iframeRef.current, {
@@ -1524,7 +1544,9 @@ export function ProviderPlayer({
           platform: providerLogRef.current.platform,
           title: providerLogRef.current.title,
         });
-        if (initializationAttempt < MAX_INITIALIZATION_ATTEMPTS) {
+        if (slowYoutubeStartup) {
+          setSlowConnection(true);
+        } else if (initializationAttempt < MAX_INITIALIZATION_ATTEMPTS) {
           setLoadedEmbedSrc(null);
           setIframeLoadedAt(null);
           setInitializationAttempt((current) => current + 1);
@@ -1574,6 +1596,7 @@ export function ProviderPlayer({
     readYouTubeTelemetry,
     requireVisibleYouTubePlayback,
     scheduleYouTubeAutoplayRetries,
+    slowYoutubeStartup,
     youtubeTelemetryActive,
   ]);
 
@@ -1834,7 +1857,18 @@ export function ProviderPlayer({
     }
   };
 
+  const retrySlowConnection = () => {
+    setSlowConnection(false);
+    setLoadedEmbedSrc(null);
+    setIframeLoadedAt(null);
+    setInitializationAttempt((current) => current + 1);
+  };
+
   const playerFailed = () => {
+    if (slowYoutubeStartup) {
+      setSlowConnection(true);
+      return;
+    }
     if (initializationAttempt < MAX_INITIALIZATION_ATTEMPTS) {
       setLoadedEmbedSrc(null);
       setIframeLoadedAt(null);
@@ -2005,8 +2039,15 @@ export function ProviderPlayer({
         <div className="provider-player-status" role="status">
           <LoaderCircle className="provider-player-spinner" size={22} />
           <strong>
-            {spanish ? `Cargando reproductor de ${platform}...` : `Loading ${platform} player...`}
+            {slowYoutubeStartup && slowConnection
+              ? (spanish ? "YouTube está tardando en responder…" : "YouTube is taking longer to connect…")
+              : (spanish ? `Cargando reproductor de ${platform}...` : `Loading ${platform} player...`)}
           </strong>
+          {slowYoutubeStartup && slowConnection && (
+            <button className="secondary-button" data-tv-focus="true" onClick={retrySlowConnection} type="button">
+              {spanish ? "Reintentar" : "Try again"}
+            </button>
+          )}
         </div>
       )}
 
@@ -2019,7 +2060,7 @@ export function ProviderPlayer({
               ? "La plataforma puede haber bloqueado la reproducción integrada para esta canción."
               : "This provider may have blocked embedding for this song."}
           </span>
-          <a href={link} rel="noreferrer" target="_blank">
+          <a data-tv-focus={tolerateSlowYouTubeStartup ? "true" : undefined} href={link} rel="noreferrer" target="_blank">
             {spanish ? `Abrir en ${platform}` : `Open on ${platform}`} <ExternalLink size={13} />
           </a>
         </div>

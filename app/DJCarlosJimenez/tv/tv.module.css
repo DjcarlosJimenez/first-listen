@@ -25,7 +25,7 @@
   object-fit: contain;
 }
 
-.topbar a {
+.topbar :is(a, button) {
   align-items: center;
   border: 1px solid rgba(117, 211, 255, 0.32);
   border-radius: 16px;
@@ -37,6 +37,29 @@
   justify-self: end;
   padding: 12px 18px;
   text-decoration: none;
+}
+
+.topbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.topbarActions button {
+  background: #112c44;
+  cursor: pointer;
+  font: inherit;
+}
+
+.installHelp {
+  color: #b4c9dc;
+  margin-top: 20px;
+}
+
+.installHelp summary {
+  cursor: pointer;
+  width: fit-content;
 }
 
 .previewBadge {
@@ -71,7 +94,8 @@
 
 .nav button,
 .controls button,
-.catalog header > button {
+.catalog header > button,
+.moreCards {
   align-items: center;
   background: linear-gradient(145deg, rgba(15, 31, 52, 0.96), rgba(7, 16, 31, 0.98));
   border: 1px solid rgba(112, 187, 228, 0.3);
@@ -218,6 +242,15 @@
   width: 100% !important;
 }
 
+.playerFrame :global(.provider-player-status strong) {
+  font-size: 1.1rem;
+}
+
+.playerFrame :global(.provider-player-status span),
+.playerFrame :global(.provider-player-status a) {
+  font-size: 0.95rem;
+}
+
 .poster {
   background: #020610;
   border: 0;
@@ -303,6 +336,11 @@
   border-color: var(--tv-cyan);
   box-shadow: inset 0 0 0 1px rgba(57, 220, 255, 0.32), 0 0 18px rgba(57, 220, 255, 0.12);
   color: #8ceeff;
+}
+
+.moreCards {
+  display: flex;
+  margin: 20px auto 0;
 }
 
 .catalog {

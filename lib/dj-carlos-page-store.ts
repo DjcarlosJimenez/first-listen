@@ -207,7 +207,7 @@ async function ensureDjCarlosPreviewClipsBucket() {
   return supabase;
 }
 
-async function readStoredDjCarlosPageConfig(fallback: DjCarlosPageConfig) {
+export async function readStoredDjCarlosPageConfig(fallback = defaultDjCarlosPageConfig) {
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase.storage

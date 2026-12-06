@@ -324,7 +324,7 @@ export function PwaInstallProvider({
   const dynamicArtistPage = Boolean(params?.artistSlug);
   const artistPreviewPage = pathname?.startsWith("/artist-template-preview") === true;
   const artistAdminPage = dynamicArtistPage && pathname?.toLowerCase().endsWith("/admin");
-  const artistTvPage = /^\/djcarlosjimenez\/tv\/?$/i.test(pathname ?? "");
+  const artistTvPage = /^\/(?:djcarlosjimenez\/)?tv\/?$/i.test(pathname ?? "");
   const [promptEvent, setPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [artistInstallBrand, setArtistInstallBrand] =
@@ -337,6 +337,7 @@ export function PwaInstallProvider({
   const [iosSafari, setIosSafari] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const installingRef = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const updateVersionRef = useRef<string | null>(null);
@@ -648,25 +649,32 @@ export function PwaInstallProvider({
   }, [clearUpdateReminder]);
 
   const requestInstall = useCallback(async () => {
-    if (installed) return;
-    if (!promptEvent) {
+    if (installed || installingRef.current) return;
+    const event = window.__firstListenInstallPromptEvent ?? promptEvent;
+    if (!event) {
       setInstallPromptChecked(true);
       setVisible(true);
       return;
     }
+    installingRef.current = true;
     setInstalling(true);
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    setInstalling(false);
-    setPromptEvent(null);
     window.__firstListenInstallPromptEvent = null;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
+    setPromptEvent(null);
+    try {
+      await event.prompt();
+      const choice = await event.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        document.documentElement.dataset.pwaStandalone = "true";
+      }
       setVisible(false);
-      document.documentElement.dataset.pwaStandalone = "true";
-      return;
+    } catch {
+      setInstallPromptChecked(true);
+      setVisible(true);
+    } finally {
+      installingRef.current = false;
+      setInstalling(false);
     }
-    setVisible(true);
   }, [installed, promptEvent]);
 
   const value = useMemo<PwaInstallContextValue>(
@@ -719,7 +727,7 @@ export function PwaInstallProvider({
   );
 }
 
-function usePwaInstall() {
+export function usePwaInstall() {
   const value = useContext(PwaInstallContext);
   if (!value) {
     throw new Error("PwaInstall components must be used inside PwaInstallProvider.");
