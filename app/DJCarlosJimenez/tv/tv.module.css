@@ -634,7 +634,7 @@
   color: #dcecff;
 }
 
-.footer span:last-child {
+.footer > span:last-of-type {
   margin-left: auto;
 }
 
@@ -704,7 +704,7 @@
     flex-direction: column;
   }
 
-  .footer span:last-child {
+  .footer > span:last-of-type {
     margin-left: 0;
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { notFound } from "next/navigation";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
@@ -62,7 +63,7 @@ export async function generateMetadata({
     description: album.description,
     icons: djCarlosPwaMetadataIcons(await readDjCarlosPwaSeason(host, config.seasonalAppearance)),
     manifest: onArtistHost ? "/manifest.webmanifest" : "/DJCarlosJimenez/manifest.webmanifest",
-    title: `${album.title} | DJ Carlos Jimenez`,
+    title: `${album.title} | ${isDjCarlosOfficialHost(host) ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}`,
   };
 }
 

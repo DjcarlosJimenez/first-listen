@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { ArtistLinkHubPage } from "@/components/artist-link-hub";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
@@ -22,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: publicArtistUrlFor(djCarlosPublicRoute, ["enlaces"]) },
     description: "Música, comunidad y plataformas oficiales de DJ Carlos Jimenez.",
-    title: officialSite ? "Enlaces oficiales | DJ Carlos Jimenez" : "Enlaces oficiales de DJ Carlos Jimenez | First Listen",
+    title: officialSite ? `Enlaces oficiales | ${djCarlosCommercialIdentity.artist}` : "Enlaces oficiales de DJ Carlos Jimenez | First Listen",
     ...(officialSite ? {
       applicationName: "DJ Carlos Jimenez",
       appleWebApp: { capable: true, title: "DJ Carlos", statusBarStyle: "black-translucent" },
@@ -56,7 +57,7 @@ export default async function DjCarlosLinksPage({
     <ArtistLinkHubPage
       accentColor="#2ee8ff"
       artistLogoUrl={config.identity.logoUrl || DJ_CARLOS_LOGO_URL}
-      artistName="DJ Carlos Jimenez"
+      artistName={officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}
       artistPortraitUrl={
         config.identity.showPortrait ? config.identity.portraitUrl : undefined
       }

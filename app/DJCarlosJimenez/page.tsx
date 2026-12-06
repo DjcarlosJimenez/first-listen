@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { DjCarlosArtistPage } from "@/components/dj-carlos-artist-page";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosSeasonPreview } from "@/components/dj-carlos-season-preview";
@@ -30,16 +31,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const artistHost = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
   const artistRoute = findPublicArtistPageByHost(artistHost);
   const onArtistHost = artistRoute?.kind === "dj-carlos";
+  const officialSite = isDjCarlosOfficialHost(artistHost);
 
   return {
     alternates: {
       canonical: publicArtistUrlFor(djCarlosPublicRoute),
     },
-    title: isDjCarlosOfficialHost(artistHost)
-      ? "DJ Carlos Jimenez | Página oficial"
+    title: officialSite
+      ? `${djCarlosCommercialIdentity.artist} | Página oficial`
       : "DJ Carlos Jimenez | First Listen",
-    description:
-      "Pagina oficial de DJ Carlos Jimenez en First Listen, con reproductor, album, Top Ten y videos oficiales.",
+    description: officialSite
+      ? `Página oficial de ${djCarlosCommercialIdentity.composer}, con álbumes, Top Ten y videos.`
+      : "Pagina oficial de DJ Carlos Jimenez en First Listen, con reproductor, album, Top Ten y videos oficiales.",
     manifest: onArtistHost ? "/manifest.webmanifest" : "/DJCarlosJimenez/manifest.webmanifest",
     applicationName: "DJ Carlos Jimenez",
     appleWebApp: {

@@ -1,0 +1,36 @@
+.logoMark {
+  color: #e6f7ff;
+  font: 800 clamp(12px, 1.05vw, 17px) / 1 system-ui, sans-serif;
+  inset-inline-end: 5%;
+  inset-block-start: 13%;
+  pointer-events: none;
+  position: absolute;
+  text-shadow: 0 1px 4px #000, 0 0 7px #061429;
+  z-index: 2;
+}
+
+.tvMark {
+  inset-inline-end: max(5%, calc(50% - 153px));
+}
+
+.notice {
+  box-sizing: border-box;
+  color: #b8c8d9;
+  flex: 0 1 100%;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  min-width: 0;
+  padding-block-start: 10px;
+  text-align: center;
+  width: 100%;
+}
+
+.notice p {
+  color: inherit;
+  margin: 0 auto;
+  max-width: 64rem;
+}
+
+.notice p + p {
+  margin-block-start: 4px;
+}

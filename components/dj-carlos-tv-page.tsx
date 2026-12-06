@@ -23,6 +23,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
+import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import {
   detectDjCarlosPlatform,
   isPlayableDjCarlosLink,
@@ -176,11 +178,13 @@ type TvWindow = Window & { firstListenTvRemote?: (key: string) => boolean };
 export function DjCarlosTvPage({
   config,
   nativeApp = false,
+  officialSite = false,
   season,
   snow,
 }: {
   config: TvConfig;
   nativeApp?: boolean;
+  officialSite?: boolean;
   season: DjCarlosSeason;
   snow: boolean;
 }) {
@@ -596,7 +600,7 @@ export function DjCarlosTvPage({
         )}
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}><Sparkles size={18} aria-hidden="true" /> Página oficial</span>
-          <h1 id="tv-artist-title">DJ Carlos Jiménez</h1>
+          <h1 id="tv-artist-title">{officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jiménez"}</h1>
           <p>Álbumes, canciones y videos oficiales en tu televisor.</p>
           <button className={styles.heroPlay} data-tv-focus="true" disabled={!active} onClick={play} type="button">
             <Play fill="currentColor" size={20} aria-hidden="true" /> Reproducir selección
@@ -609,7 +613,8 @@ export function DjCarlosTvPage({
             </div>
           )}
           <div className={styles.artistLogo}>
-            <Image alt="DJ Carlos Jimenez Compositor" fill priority sizes="(max-width: 760px) 62vw, 430px" src={season === "navidad" ? CHRISTMAS_LOGO : tvArtwork(config.identity.logoUrl)} unoptimized />
+            <Image alt={officialSite ? djCarlosCommercialIdentity.composer : "DJ Carlos Jimenez Compositor"} fill priority sizes="(max-width: 760px) 62vw, 430px" src={season === "navidad" ? CHRISTMAS_LOGO : tvArtwork(config.identity.logoUrl)} unoptimized />
+            {officialSite && <DjCarlosLogoTrademark tv />}
           </div>
         </div>
       </section>
@@ -749,6 +754,7 @@ export function DjCarlosTvPage({
             <Link data-tv-focus="true" href="/terms">Términos</Link>
           </>
         )}
+        {officialSite && <DjCarlosRightsNotice />}
       </footer>
     </main>
   );

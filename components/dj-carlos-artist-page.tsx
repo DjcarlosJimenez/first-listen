@@ -31,6 +31,8 @@ import { FaAmazon } from "react-icons/fa";
 import { SiApplemusic, SiSpotify, SiYoutubemusic } from "react-icons/si";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
+import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { useDjCarlosGreeting } from "./use-dj-carlos-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
 import platformStyles from "./dj-carlos-platform-links.module.css";
@@ -1743,9 +1745,9 @@ export function DjCarlosArtistPage({
         {heroDecoration}
         <div className="djcx-hero-copy">
           <span className="djcx-eyebrow">
-            <Sparkles size={14} /> Pagina oficial
+            <Sparkles size={14} /> Página oficial{officialSite && isAlbumDetail && ` · ${djCarlosCommercialIdentity.artist}`}
           </span>
-          <h1>{isAlbumDetail ? album.title : "DJ Carlos Jimenez"}</h1>
+          <h1>{isAlbumDetail ? album.title : officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}</h1>
           <p>{isAlbumDetail ? album.description : album.subtitle}</p>
           <div className="djcx-hero-actions">
             {!isAlbumDetail && officialSite && (
@@ -1808,6 +1810,7 @@ export function DjCarlosArtistPage({
               src={artistLogoUrl}
               unoptimized
             />
+            {officialSite && <DjCarlosLogoTrademark />}
           </div>
           {showArtistPortrait && (
             <div className="djcx-portrait-stage">
@@ -2007,6 +2010,7 @@ export function DjCarlosArtistPage({
         >
           Buscar en YouTube
         </a>
+        {officialSite && <DjCarlosRightsNotice />}
       </footer>
       {followAlbumPlayer && showDockedPlayer && albumDockHeight > 0 && (
         <div aria-hidden="true" style={{ height: albumDockHeight }} />

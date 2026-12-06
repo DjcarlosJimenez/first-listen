@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -328,6 +329,7 @@ export function ArtistLinkHubPage({
           {artistLogoUrl && (
             <div className="artist-link-page-logo">
               <Image alt="" fill priority sizes="(max-width: 720px) 55vw, 300px" src={artistLogoUrl} unoptimized />
+              {officialSite && <DjCarlosLogoTrademark />}
             </div>
           )}
           {artistPortraitUrl && (
@@ -352,6 +354,7 @@ export function ArtistLinkHubPage({
       <footer className="artist-link-page-footer">
         <p>Los enlaces abren los perfiles oficiales del artista en cada plataforma.</p>
         <Link href={artistUrl}>Volver a la página completa</Link>
+        {officialSite && <DjCarlosRightsNotice />}
       </footer>
     </main>
   );

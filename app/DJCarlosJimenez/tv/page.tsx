@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { DjCarlosTvPage } from "@/components/dj-carlos-tv-page";
 import { normalizeDjCarlosPageConfig } from "@/lib/dj-carlos-page";
 import djCarlosProductionSnapshot from "@/lib/dj-carlos-page-production-snapshot.json";
 import { readStoredDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
 import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
+import { isDjCarlosOfficialHost, PUBLIC_ARTIST_HOST_HEADER } from "@/lib/public-artist-pages";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "DJ Carlos Jiménez | Smart TV",
-  description: "Vista de televisión para recorrer álbumes, canciones, listas y videos de DJ Carlos Jimenez con el control remoto.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const headerStore = await headers();
+  const host = headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host");
+  const artist = isDjCarlosOfficialHost(host) ? djCarlosCommercialIdentity.artist : "DJ Carlos Jiménez";
+  return {
+    title: `${artist} | Smart TV`,
+    description: "Vista de televisión para recorrer álbumes, canciones, listas y videos de DJ Carlos Jimenez con el control remoto.",
+    robots: { index: false, follow: false },
+  };
+}
 
 async function readTvConfig(host: string) {
   const isLocal = ["127.0.0.1", "localhost", "10.0.2.2"].includes(host.split(":")[0]);
@@ -57,6 +64,7 @@ export default async function DjCarlosTvRoute({
       updatedAt: config.updatedAt,
     }}
     nativeApp={tvApp === "1"}
+    officialSite={isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? headerStore.get("host"))}
     season={activeDjCarlosSeason(config.seasonalAppearance)}
     snow={config.seasonalAppearance.snow}
   />;
