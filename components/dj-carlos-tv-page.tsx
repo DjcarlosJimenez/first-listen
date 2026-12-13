@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Bookmark,
   Disc3,
   Download,
   Film,
@@ -77,6 +78,7 @@ type TvConfig = Pick<DjCarlosPageConfig, "album" | "albums" | "primaryPlayback" 
 
 const CHANNEL = "dj-carlos-tv";
 const PAGE_SIZE = 8;
+const TV_GREETING_START_TIMEOUT_MS = 15_000;
 const CHRISTMAS_LOGO = "/artist/dj-carlos-jimenez/navidad/logo-trineo-tv-v1.webp";
 const CHRISTMAS_LIGHTS = ["#ffc876", "#ff788d", "#81eeed", "#a6dcff"];
 
@@ -199,10 +201,13 @@ export function DjCarlosTvPage({
     skipVideoGreeting,
     videoGreetingPaused,
     videoGreetingPlaying,
-  } = useDjCarlosVideoGreeting(greetingEnabled);
+    waitForVideoGreetingPlay,
+  } = useDjCarlosVideoGreeting(greetingEnabled, officialSite ? TV_GREETING_START_TIMEOUT_MS : undefined);
   const [view, setView] = useState<TvView>("inicio");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const { installed, installing, nativePromptAvailable, requestInstall } = usePwaInstall();
+  const { installed, installing, installPromptChecked, nativePromptAvailable, requestInstall } = usePwaInstall();
+  const canSaveFavorite = officialSite && !nativeApp && !installed && installPromptChecked && !nativePromptAvailable;
+  const [favoriteHelpOpen, setFavoriteHelpOpen] = useState(false);
   const [selectedAlbumId, setSelectedAlbumId] = useState("");
   const [selectedCompilationId, setSelectedCompilationId] = useState("");
   const [started, setStarted] = useState(false);
@@ -211,6 +216,7 @@ export function DjCarlosTvPage({
   const [playerVersion, setPlayerVersion] = useState(0);
   const [snapshot, setSnapshot] = useState<ProviderTelemetrySnapshot | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [playbackNeedsAction, setPlaybackNeedsAction] = useState(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const playerFrameRef = useRef<HTMLDivElement>(null);
   const fullscreenTriggerRef = useRef<HTMLElement | null>(null);
@@ -352,6 +358,10 @@ export function DjCarlosTvPage({
     leaveExpandedPlayer();
   }, [leaveExpandedPlayer]);
 
+  const showPlayer = useCallback(() => {
+    if (!fullscreen) playerFrameRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [fullscreen]);
+
   const chooseCard = (card: TvCard, trigger: HTMLElement) => {
     if (card.action === "play") {
       selectPlayable(card);
@@ -359,7 +369,8 @@ export function DjCarlosTvPage({
         expandPlayer(trigger);
         return;
       }
-      playerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (officialSite) showPlayer();
+      else playerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       window.requestAnimationFrame(() => {
         playerFrameRef.current?.focus({ preventScroll: true });
       });
@@ -424,6 +435,7 @@ export function DjCarlosTvPage({
   }, [fullscreen]);
 
   const play = useCallback(() => {
+    if (officialSite && active) showPlayer();
     if (videoGreetingPlaying) {
       resumeVideoGreeting();
       requestPlaybackRef.current?.();
@@ -436,10 +448,10 @@ export function DjCarlosTvPage({
       setSnapshot(null);
     });
     if (!showingGreeting) requestPlaybackRef.current?.();
-    else if (!fullscreen) {
+    else if (!officialSite && !fullscreen) {
       playerFrameRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [active, fullscreen, playAfterVideoGreeting, resumeVideoGreeting, videoGreetingPlaying]);
+  }, [active, fullscreen, officialSite, playAfterVideoGreeting, resumeVideoGreeting, showPlayer, videoGreetingPlaying]);
 
   const pause = useCallback(() => {
     pauseVideoGreeting();
@@ -450,7 +462,12 @@ export function DjCarlosTvPage({
   const handlePlayerTelemetry = useCallback((state: ProviderTelemetrySnapshot) => {
     setSnapshot(state);
     if (videoGreetingPlaying) onVideoGreetingTelemetry(state);
-  }, [onVideoGreetingTelemetry, videoGreetingPlaying]);
+    else if (officialSite && state.playbackState === "playing") setAutoPlay(true);
+  }, [officialSite, onVideoGreetingTelemetry, videoGreetingPlaying]);
+
+  useEffect(() => {
+    if (playbackNeedsAction && videoGreetingPlaying) waitForVideoGreetingPlay();
+  }, [playbackNeedsAction, videoGreetingPlaying, waitForVideoGreetingPlay]);
 
   const displayedTrack = videoGreetingPlaying
     ? { ...DJ_CARLOS_CHRISTMAS_VIDEO, subtitle: "YouTube" }
@@ -606,10 +623,22 @@ export function DjCarlosTvPage({
                   <Download size={20} /> {installing ? "Abriendo instalación…" : "Instalar DJ Carlos"}
                 </button>
               )}
+              {canSaveFavorite && (
+                <button aria-controls="tv-favorite-help" aria-expanded={favoriteHelpOpen} data-tv-focus="true"
+                  onClick={() => setFavoriteHelpOpen((open) => !open)} type="button">
+                  <Bookmark size={20} aria-hidden="true" /> Guardar en Favoritos
+                </button>
+              )}
               <Link data-tv-focus="true" href="/DJCarlosJimenez" prefetch={false}><ArrowLeft size={20} /> Página web</Link>
           </div>
         )}
       </header>
+
+      {canSaveFavorite && favoriteHelpOpen && (
+        <p className={styles.favoriteHelp} id="tv-favorite-help" role="status">
+          En LG, abre el menú <b>⋯</b> del navegador y elige <b>Añadir a Favoritos</b>. Después podrás abrir esta página desde Favoritos.
+        </p>
+      )}
 
       <nav aria-label="Secciones de la página TV" className={styles.nav}>
         {NAV_ITEMS.map((item) => {
@@ -671,7 +700,7 @@ export function DjCarlosTvPage({
           ref={playerRef}
         >
           <div className={styles.nowPlaying}>
-            <span>{snapshot?.playbackState === "paused" ? "EN PAUSA" : videoGreetingPlaying ? "SALUDO NAVIDEÑO" : active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
+            <span>{playbackNeedsAction ? "LISTO PARA CONTINUAR" : snapshot?.playbackState === "paused" ? "EN PAUSA" : videoGreetingPlaying ? "SALUDO NAVIDEÑO" : active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
             <strong>{displayedTrack?.title ?? "Elige una canción"}</strong>
             <small>{displayedTrack?.subtitle ?? "DJ Carlos Jimenez"}</small>
           </div>
@@ -692,6 +721,7 @@ export function DjCarlosTvPage({
                 link={displayedTrack.link}
                 locale="es"
                 onTelemetry={handlePlayerTelemetry}
+                onYouTubePlayActionNeeded={officialSite ? setPlaybackNeedsAction : undefined}
                 onTrustedPlaybackRequestReady={(request) => { requestPlaybackRef.current = request; }}
                 platform={detectDjCarlosPlatform(displayedTrack.link)}
                 preserveAutoPlayOnProviderPause
@@ -711,6 +741,9 @@ export function DjCarlosTvPage({
               <div className={styles.emptyPlayer}>No hay contenido disponible.</div>
             )}
           </div>
+          {playbackNeedsAction && <p className={styles.playbackHelp} role="status">
+            Presiona OK en Reproducir para continuar. También puedes usar ▶ dentro del video.
+          </p>}
           <div className={styles.controls}>
             {videoGreetingPlaying && (
               <button className={styles.primaryControl} data-tv-focus="true" onClick={() => {
@@ -786,7 +819,7 @@ export function DjCarlosTvPage({
         </section>
       </div>
 
-      {!nativeApp && !installed && !nativePromptAvailable && (
+      {!officialSite && !nativeApp && !installed && !nativePromptAvailable && (
         <details className={styles.installHelp}>
           <summary data-tv-focus="true">Guardar acceso a Smart TV</summary>
           <p>Guarda esta página en los favoritos del navegador del televisor. Si el navegador ofrece instalarla, aparecerá el botón Instalar DJ Carlos.</p>

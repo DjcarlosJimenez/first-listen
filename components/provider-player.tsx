@@ -98,7 +98,7 @@ type YouTubePlayer = {
 };
 
 function canStartYouTube(frame: HTMLIFrameElement | null, automatic: boolean) {
-  if (!frame?.isConnected || document.visibilityState !== "visible") return false;
+  if (!frame || !document.documentElement.contains(frame) || document.visibilityState !== "visible") return false;
 
   const style = window.getComputedStyle(frame);
   if (style.visibility !== "visible" || Number(style.opacity) === 0) return false;
@@ -122,6 +122,7 @@ type YouTubeApi = {
     element: HTMLIFrameElement,
     options: {
       events: {
+        onAutoplayBlocked?: (event: { target: YouTubePlayer }) => void;
         onError: (event: YouTubePlayerEvent) => void;
         onReady: (event: YouTubePlayerEvent) => void;
         onStateChange: (event: YouTubePlayerEvent) => void;
@@ -388,6 +389,7 @@ export function ProviderPlayer({
   onReady,
   onLifecycleDebug,
   onTrustedPlaybackRequestReady,
+  onYouTubePlayActionNeeded,
   autoPlay = false,
   controlChannel,
   preserveAutoPlayOnProviderPause = false,
@@ -408,6 +410,7 @@ export function ProviderPlayer({
   onReady?: () => void;
   onLifecycleDebug?: (event: ProviderLifecycleDebugEvent) => void;
   onTrustedPlaybackRequestReady?: (requestPlayback: (() => void) | null) => void;
+  onYouTubePlayActionNeeded?: (needed: boolean) => void;
   autoPlay?: boolean;
   controlChannel?: string;
   preserveAutoPlayOnProviderPause?: boolean;
@@ -461,6 +464,8 @@ export function ProviderPlayer({
   const debugEnabledRef = useRef(false);
   const autoplayRetryTimersRef = useRef<number[]>([]);
   const autoplayRetryTokenRef = useRef(0);
+  const youtubeAutoplayBlockedRef = useRef(false);
+  const reportsYouTubePlayAction = onYouTubePlayActionNeeded !== undefined;
   const lastActivePlaybackLogRef = useRef({ at: 0, target: "" });
   const lastInteractionAtRef = useRef(Date.now());
   const lastTrustedPlayCommandAtRef = useRef(0);
@@ -572,9 +577,13 @@ export function ProviderPlayer({
     autoplayRetryTimersRef.current = [];
   }, []);
 
+  useEffect(() => {
+    onYouTubePlayActionNeeded?.(youtubeTelemetryActive && showAutoplayFallback);
+  }, [onYouTubePlayActionNeeded, showAutoplayFallback, youtubeTelemetryActive]);
+
   const scheduleYouTubeAutoplayRetries = useCallback(
     (player: YouTubePlayer, targetKey: string | null) => {
-      if (!targetKey) return;
+      if (!targetKey || youtubeAutoplayBlockedRef.current) return;
       clearAutoplayRetryTimers();
       const token = autoplayRetryTokenRef.current;
       autoplayRetryTimersRef.current = [
@@ -590,7 +599,9 @@ export function ProviderPlayer({
               return;
             }
             try {
-              const state = mapYouTubeState(player.getPlayerState());
+              const playerState = player.getPlayerState();
+              if (reportsYouTubePlayAction && playerState === 3) return;
+              const state = mapYouTubeState(playerState);
               if (state === "playing" || state === "completed") return;
               setShowAutoplayFallback(false);
               player.playVideo();
@@ -614,7 +625,9 @@ export function ProviderPlayer({
             return;
           }
           try {
-            const state = mapYouTubeState(player.getPlayerState());
+            const playerState = player.getPlayerState();
+            if (reportsYouTubePlayAction && playerState === 3) return;
+            const state = mapYouTubeState(playerState);
             if (state === "playing" || state === "completed") return;
             setShowAutoplayFallback(true);
           } catch (error) {
@@ -628,7 +641,7 @@ export function ProviderPlayer({
         }, AUTOPLAY_FALLBACK_DELAY_MS),
       ];
     },
-    [clearAutoplayRetryTimers, requireVisibleYouTubePlayback],
+    [clearAutoplayRetryTimers, reportsYouTubePlayAction, requireVisibleYouTubePlayback],
   );
 
   useEffect(
@@ -780,7 +793,8 @@ export function ProviderPlayer({
       supported: boolean,
     ) => {
       const previousState = previousPlaybackStateRef.current;
-      if (useYouTubeRequestRevisions && nextState === "paused") {
+      if (useYouTubeRequestRevisions && nextState === "paused" &&
+          (!reportsYouTubePlayAction || previousState === "playing" || manualPauseRef.current)) {
         clearAutoplayRetryTimers();
         setShowAutoplayFallback(false);
       }
@@ -818,6 +832,10 @@ export function ProviderPlayer({
       setDuration(nextDuration);
       if (nextState === "playing" || nextState === "completed") {
         clearAutoplayRetryTimers();
+        if (reportsYouTubePlayAction) {
+          youtubeAutoplayBlockedRef.current = false;
+          setShowAutoplayFallback(false);
+        }
       }
       if (
         nextState === "playing" &&
@@ -848,6 +866,7 @@ export function ProviderPlayer({
       normalizeTelemetrySnapshot,
       playbackInstanceId,
       preserveAutoPlayOnProviderPause,
+      reportsYouTubePlayAction,
       useYouTubeRequestRevisions,
     ],
   );
@@ -956,6 +975,7 @@ export function ProviderPlayer({
   useEffect(() => {
     clearAutoplayRetryTimers();
     manualPauseRef.current = false;
+    youtubeAutoplayBlockedRef.current = false;
     previousPlaybackStateRef.current = "loading";
 
     const previous = previousPlaybackTargetRef.current;
@@ -1010,7 +1030,9 @@ export function ProviderPlayer({
       playbackState === "playing" ||
       (useYouTubeRequestRevisions && playbackState === "paused")
     ) {
-      setShowAutoplayFallback(false);
+      const waitingForTvPlay = reportsYouTubePlayAction && youtubeAutoplayBlockedRef.current &&
+        playbackState === "paused" && autoPlay && !manualPauseRef.current;
+      if (!waitingForTvPlay) setShowAutoplayFallback(false);
       return;
     }
     if (embed?.telemetry === "youtube_iframe_api" && youtubePlayerRef.current) {
@@ -1029,7 +1051,7 @@ export function ProviderPlayer({
           // If YouTube cannot expose state yet, keep retrying without showing a tap prompt.
           scheduleYouTubeAutoplayRetries(youtubePlayerRef.current, targetKey);
         }
-        setShowAutoplayFallback(false);
+        if (!youtubeAutoplayBlockedRef.current) setShowAutoplayFallback(false);
       }, 2500);
       return () => window.clearTimeout(timeout);
     }
@@ -1048,6 +1070,7 @@ export function ProviderPlayer({
     autoPlay,
     embed?.telemetry,
     playbackState,
+    reportsYouTubePlayAction,
     scheduleYouTubeAutoplayRetries,
     status,
     useYouTubeRequestRevisions,
@@ -1055,6 +1078,7 @@ export function ProviderPlayer({
 
   const requestPlayback = useCallback((trusted = false) => {
     manualPauseRef.current = false;
+    if (trusted) youtubeAutoplayBlockedRef.current = false;
     setShowAutoplayFallback(false);
     lastInteractionAtRef.current = Date.now();
     try {
@@ -1501,6 +1525,7 @@ export function ProviderPlayer({
     }
 
     const initialLog = providerLogRef.current;
+    const targetAtInitialization = latestYouTubeTargetRef.current;
     let disposed = false;
     let player: YouTubePlayer | null = null;
 
@@ -1509,6 +1534,13 @@ export function ProviderPlayer({
         if (disposed || !iframeRef.current) return;
         new api.Player(iframeRef.current, {
           events: {
+            onAutoplayBlocked: () => {
+              if (disposed || !reportsYouTubePlayAction || manualPauseRef.current || !autoPlayRef.current ||
+                  youtubePlaybackTargetRef.current !== latestYouTubeTargetRef.current) return;
+              youtubeAutoplayBlockedRef.current = true;
+              clearAutoplayRetryTimers();
+              setShowAutoplayFallback(true);
+            },
             onError: (event) => {
               if (disposed) return;
               markProviderError(true);
@@ -1525,18 +1557,17 @@ export function ProviderPlayer({
               if (disposed) return;
               player = event.target;
               youtubePlayerRef.current = event.target;
-              youtubePlaybackTargetRef.current =
-                latestYouTubeTargetRef.current;
+              youtubePlaybackTargetRef.current = reportsYouTubePlayAction
+                ? targetAtInitialization : latestYouTubeTargetRef.current;
               const readyAt = timestamp();
               setProviderReadyAt(readyAt);
               setStatus("ready");
               onReadyRef.current?.();
-              readYouTubeTelemetry(event.target);
-              if (autoPlayRef.current) {
-                scheduleYouTubeAutoplayRetries(
-                  event.target,
-                  latestYouTubeTargetRef.current,
-                );
+              if (youtubePlaybackTargetRef.current === latestYouTubeTargetRef.current) {
+                readYouTubeTelemetry(event.target);
+                if (autoPlayRef.current) {
+                  scheduleYouTubeAutoplayRetries(event.target, youtubePlaybackTargetRef.current);
+                }
               }
               console.info("[First Listen player] Provider ready", {
                 embedGeneratedAt: initialLog.embedGeneratedAt,
@@ -1624,6 +1655,7 @@ export function ProviderPlayer({
     onLifecycleDebug,
     playerMountedAt,
     readYouTubeTelemetry,
+    reportsYouTubePlayAction,
     requireVisibleYouTubePlayback,
     scheduleYouTubeAutoplayRetries,
     slowYoutubeStartup,

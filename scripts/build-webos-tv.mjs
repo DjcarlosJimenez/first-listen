@@ -10,7 +10,7 @@ if (previewFlag && (previewFlag !== "--preview" || !previewUrl || extraArgs.leng
   throw new Error("Uso: node scripts/build-webos-tv.mjs [--preview http://IP-PRIVADA:PUERTO]");
 }
 
-const origin = new URL(previewUrl ?? "https://www.firstlisten.net");
+const origin = new URL(previewUrl ?? "https://djcarlosjimenez.com.mx");
 if (previewFlag) {
   const [first, second] = origin.hostname.split(".").map(Number);
   const privateIp = isIPv4(origin.hostname) && (
@@ -20,7 +20,9 @@ if (previewFlag) {
     throw new Error("Usa únicamente el origen HTTP privado del servidor de prueba.");
   }
 }
-const catalog = new URL("/DJCarlosJimenez/tv?tvApp=1&platform=webos", origin);
+const catalog = new URL(previewFlag ? "/DJCarlosJimenez/tv" : "/tv", origin);
+catalog.searchParams.set("tvApp", "1");
+catalog.searchParams.set("platform", "webos");
 
 const packageDir = new URL("outputs/tv-packages/webos/", root);
 const appDir = new URL(previewFlag ? "local/" : "release/", packageDir);
@@ -41,7 +43,8 @@ await Promise.all([
   sharp(logo).resize(130, 130).png().toFile(fileURLToPath(new URL("large-icon.png", appDir))),
 ]);
 
-const packager = fileURLToPath(new URL("outputs/tv-tools/node_modules/@webos-tools/cli/bin/ares-package.js", root));
+const packager = process.env.DJ_CARLOS_WEBOS_PACKAGER ||
+  fileURLToPath(new URL("outputs/tv-tools/node_modules/@webos-tools/cli/bin/ares-package.js", root));
 await readFile(packager).catch(() => {
   throw new Error("Instala el CLI con npm install --prefix outputs/tv-tools --no-save --ignore-scripts @webos-tools/cli@3.2.6");
 });

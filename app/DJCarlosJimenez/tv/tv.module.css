@@ -66,6 +66,16 @@
   font: inherit;
 }
 
+.favoriteHelp,
+.playbackHelp {
+  background: #101f30;
+  border: 1px solid var(--tv-line);
+  border-radius: 12px;
+  color: #deefff;
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+
 .installHelp {
   color: #b4c9dc;
   margin-top: 20px;

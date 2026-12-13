@@ -32,7 +32,7 @@ function hasAttemptedGreeting() {
   }
 }
 
-export function useDjCarlosVideoGreeting(enabled: boolean) {
+export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = START_TIMEOUT_MS) {
   const [musicRequested, setMusicRequested] = useState(false);
   const [videoGreetingPlaying, setVideoGreetingPlaying] = useState(false);
   const [videoGreetingPaused, setVideoGreetingPaused] = useState(false);
@@ -61,16 +61,23 @@ export function useDjCarlosVideoGreeting(enabled: boolean) {
     setVideoGreetingPaused(true);
   }, []);
 
+  const waitForVideoGreetingPlay = useCallback(() => {
+    const greeting = pending.current;
+    if (!greeting) return;
+    window.clearTimeout(greeting.timer);
+    greeting.timer = undefined;
+  }, []);
+
   const resumeVideoGreeting = useCallback(() => {
     const greeting = pending.current;
     if (!greeting || !greeting.paused) return;
     greeting.paused = false;
     greeting.timer = window.setTimeout(
       skipVideoGreeting,
-      greeting.started ? PLAYBACK_TIMEOUT_MS : START_TIMEOUT_MS,
+      greeting.started ? PLAYBACK_TIMEOUT_MS : startTimeoutMs,
     );
     setVideoGreetingPaused(false);
-  }, [skipVideoGreeting]);
+  }, [skipVideoGreeting, startTimeoutMs]);
 
   useEffect(() => {
     if (!enabled) skipVideoGreeting();
@@ -103,17 +110,17 @@ export function useDjCarlosVideoGreeting(enabled: boolean) {
       playMusic,
       started: false,
       paused: false,
-      timer: window.setTimeout(skipVideoGreeting, START_TIMEOUT_MS),
+      timer: window.setTimeout(skipVideoGreeting, startTimeoutMs),
     };
     setVideoGreetingPlaying(true);
     return true;
-  }, [enabled, skipVideoGreeting]);
+  }, [enabled, skipVideoGreeting, startTimeoutMs]);
 
   const onVideoGreetingTelemetry = useCallback(({ playbackState }: ProviderTelemetrySnapshot) => {
     const greeting = pending.current;
     if (!greeting) return;
     if (playbackState === "playing") {
-      if (!greeting.started) {
+      if (!greeting.started || greeting.timer === undefined) {
         greeting.started = true;
         if (!greeting.paused) {
           window.clearTimeout(greeting.timer);
@@ -138,5 +145,6 @@ export function useDjCarlosVideoGreeting(enabled: boolean) {
     skipVideoGreeting,
     videoGreetingPaused,
     videoGreetingPlaying,
+    waitForVideoGreetingPlay,
   };
 }

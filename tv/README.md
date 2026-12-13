@@ -1,9 +1,6 @@
 # DJ Carlos Jiménez en Smart TV
 
-El catálogo que se controla con el mando está en `/DJCarlosJimenez/tv`. El
-instalador de prueba abre el servidor en la red local. El paquete de distribución
-abre la ruta HTTPS del sitio oficial, que se debe publicar y verificar antes
-de distribuirlo.
+El catálogo oficial para el mando está en [djcarlosjimenez.com.mx/tv](https://djcarlosjimenez.com.mx/tv). El paquete IPK de distribución abre esa ruta. El paquete de prueba abre `/DJCarlosJimenez/tv` en el servidor de la red local.
 
 ## Prueba en Android TV, Google TV y Fire OS
 
@@ -12,6 +9,12 @@ icono, la navegación con flechas y OK, Atrás, la reproducción de una canción
 un video, los anuncios del reproductor cuando se muestren y la pausa al pulsar
 Inicio en el mando. Para Fire OS, comprueba también el WebView del modelo
 y la instalación con ADB. [Pruebas en Fire TV](https://developer.amazon.com/docs/fire-tv/installing-and-running-your-app)
+
+## Acceso desde el navegador LG
+
+Abre la ruta oficial y elige **Guardar en Favoritos** para ver los pasos. En el navegador de LG abre el menú **Más** y elige **Añadir a Favoritos**. Cuando el navegador proporciona una solicitud de instalación PWA, el sitio muestra **Instalar DJ Carlos** y abre esa solicitud. [Navegador de LG](https://www.lg.com/sg/support/product-support/troubleshoot/help-library/cs-CT52001362-20153257222228/)
+
+La TV arranca el reproductor al elegir **Reproducir**. Si YouTube indica que el navegador bloqueó el arranque, la página ofrece reanudar con el mando y conserva el saludo. También se puede omitir el saludo. Con **Continua** activada, al terminar una pista se carga la siguiente en el mismo reproductor. [Eventos del reproductor de YouTube](https://developers.google.com/youtube/iframe_api_reference?hl=es-419)
 
 ## Compilación y prueba en LG webOS
 
@@ -22,7 +25,7 @@ node scripts/build-webos-tv.mjs
 ```
 
 Los IPK se guardan en `outputs/tv-packages/webos`. Instala el archivo
-`.preview_1.0.0_all.ipk` con `ares-install` en un TV conectado mediante
+`.preview_<versión>_all.ipk` con `ares-install` en un TV conectado mediante
 **Developer Mode**. Comprueba tanto la navegación dentro del catálogo como el
 regreso desde los documentos legales y la salida con Atrás. Verifica la
 reproducción en cada generación de webOS que se vaya a admitir. La distribución
