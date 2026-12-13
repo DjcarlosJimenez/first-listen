@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Bookmark,
@@ -21,7 +22,7 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
 import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
@@ -203,6 +204,8 @@ export function DjCarlosTvPage({
     videoGreetingPlaying,
     waitForVideoGreetingPlay,
   } = useDjCarlosVideoGreeting(greetingEnabled, officialSite ? TV_GREETING_START_TIMEOUT_MS : undefined);
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const [view, setView] = useState<TvView>("inicio");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { installed, installing, installPromptChecked, nativePromptAvailable, requestInstall } = usePwaInstall();
@@ -260,7 +263,10 @@ export function DjCarlosTvPage({
 
   const firstPlayable = primaryQueue[0] ?? topTen[0] ?? albumTracks[0] ?? videos[0] ?? null;
   const [active, setActive] = useState<TvPlayable | null>(firstPlayable);
-  const [queue, setQueue] = useState<TvPlayable[]>(primaryQueue.length ? primaryQueue : firstPlayable ? [firstPlayable] : []);
+  const [queueSelection, setQueueSelection] = useState<TvPlayable[] | "videos">(
+    primaryQueue.length ? primaryQueue : firstPlayable ? [firstPlayable] : [],
+  );
+  const queue = queueSelection === "videos" ? videos : queueSelection;
 
   const selectedAlbum = config.albums.find((album) => album.id === selectedAlbumId);
   const selectedCompilation = config.compilations.find((compilation) => compilation.id === selectedCompilationId);
@@ -323,7 +329,7 @@ export function DjCarlosTvPage({
 
   const selectPlayable = (item: TvPlayable) => {
     playAfterVideoGreeting(() => {
-      setQueue(playableCards.length ? playableCards : [item]);
+      setQueueSelection(view === "videos" ? "videos" : playableCards.length ? playableCards : [item]);
       setActive(item);
       setStarted(true);
       setAutoPlay(true);
@@ -392,7 +398,10 @@ export function DjCarlosTvPage({
     }
     if (!active || !queue.length) return;
     const currentIndex = queue.findIndex((item) => item.id === active.id);
-    const next = queue[(Math.max(currentIndex, 0) + direction + queue.length) % queue.length];
+    const nextIndex = currentIndex < 0
+      ? (direction === 1 ? 0 : queue.length - 1)
+      : (currentIndex + direction + queue.length) % queue.length;
+    const next = queue[nextIndex];
     if (!next) return;
     playAfterVideoGreeting(() => {
       setActive(next);
@@ -774,6 +783,13 @@ export function DjCarlosTvPage({
               <h2>{sectionTitle}</h2>
               <p>{sectionDescription}</p>
             </div>
+            {officialSite && view === "videos" && (
+              <button data-tv-focus="true" aria-disabled={refreshing} type="button" onClick={() => {
+                if (!refreshing) startRefresh(() => router.refresh());
+              }}>
+                <RotateCw size={20} /> {refreshing ? "Actualizando videos…" : "Actualizar videos"}
+              </button>
+            )}
             {(selectedAlbum || selectedCompilation) && (
               <button data-tv-focus="true" onClick={backToCollections} type="button"><ArrowLeft size={20} /> Volver</button>
             )}

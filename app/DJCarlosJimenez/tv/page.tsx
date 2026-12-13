@@ -6,7 +6,7 @@ import { normalizeDjCarlosPageConfig } from "@/lib/dj-carlos-page";
 import djCarlosProductionSnapshot from "@/lib/dj-carlos-page-production-snapshot.json";
 import { readStoredDjCarlosPageConfig } from "@/lib/dj-carlos-page-store";
 import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
-import { isDjCarlosOfficialHost, PUBLIC_ARTIST_HOST_HEADER } from "@/lib/public-artist-pages";
+import { djCarlosPublicRoute, isDjCarlosOfficialHost, PUBLIC_ARTIST_HOST_HEADER, publicArtistUrlFor } from "@/lib/public-artist-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ async function readTvConfig(host: string) {
   const isLocal = ["127.0.0.1", "localhost", "10.0.2.2"].includes(host.split(":")[0]);
   if (isLocal) {
     try {
-      const response = await fetch("https://www.firstlisten.net/DJCarlosJimenez/config", {
+      const response = await fetch(publicArtistUrlFor(djCarlosPublicRoute, ["config"]), {
         cache: "no-store",
         signal: AbortSignal.timeout(2500),
       });
