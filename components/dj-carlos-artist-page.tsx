@@ -417,6 +417,9 @@ export function DjCarlosArtistPage({
     playAfterVideoGreeting,
     resumeVideoGreeting,
     skipVideoGreeting,
+    tryAutomaticVideoGreeting,
+    videoGreetingNeedsPlay,
+    waitForVideoGreetingPlay,
     videoGreetingPaused,
     videoGreetingPlaying,
   } = useDjCarlosVideoGreeting(officialSite && seasonGreetingEnabled);
@@ -1246,6 +1249,17 @@ export function DjCarlosArtistPage({
   }, [firstTrackId, firstTrackSection, playerPausedByUser, tryAutomaticGreeting, waitingForFirstMusic]);
 
   useEffect(() => {
+    if (!officialSite || !firstTrackId || playerPausedByUser ||
+        !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+    if (tryAutomaticVideoGreeting(() => {
+      setSnapshot(null);
+      setAutoPlayEnabled(true);
+      setPlayerPausedByUser(false);
+    })) setPlayerDocked(true);
+  }, [firstTrackId, officialSite, playerPausedByUser, tryAutomaticVideoGreeting]);
+
+  useEffect(() => {
     const compilationQueueActive = Boolean(
       activeCompilationId && activeCompilationQueue.length,
     );
@@ -1369,6 +1383,10 @@ export function DjCarlosArtistPage({
     if (officialSite) {
       setPlayerDocked(true);
       playAfterVideoGreeting(begin);
+      if (videoGreetingPlaying) {
+        resumeVideoGreeting();
+        requestPlaybackRef.current?.();
+      }
     } else if (trackIsOfficialVideo) {
       cancelGreeting();
       begin();
@@ -1689,6 +1707,9 @@ export function DjCarlosArtistPage({
                 link={displayedTrack.link}
                 locale="es"
                 onTelemetry={videoGreetingPlaying ? onVideoGreetingTelemetry : handlePlayerTelemetry}
+                onYouTubePlayActionNeeded={officialSite && videoGreetingPlaying ? (needed) => {
+                  if (needed) waitForVideoGreetingPlay();
+                } : undefined}
                 onTrustedPlaybackRequestReady={(requestPlayback) => {
                   requestPlaybackRef.current = requestPlayback;
                 }}
@@ -1728,13 +1749,13 @@ export function DjCarlosArtistPage({
               <SkipBack size={17} />
             </button>
             <button
-              aria-label={greetingPlaying ? "Omitir saludo y reproducir" : "Reproducir"}
+              aria-label={greetingPlaying ? "Omitir saludo y reproducir" : videoGreetingPlaying ? "Reproducir saludo" : "Reproducir"}
               className="djcx-play-button"
               onClick={playCurrent}
               type="button"
             >
               <Play fill="currentColor" size={17} />
-              <span>Play</span>
+              <span>{videoGreetingNeedsPlay || videoGreetingPaused ? "Reproducir saludo" : "Play"}</span>
             </button>
             <button aria-label="Pausar" onClick={pauseCurrent} type="button">
               <Pause size={17} />

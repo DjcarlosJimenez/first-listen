@@ -2139,7 +2139,7 @@ export function ProviderPlayer({
           <strong>
             {spanish ? "Toca para activar sonido" : "Tap to turn on sound"}
           </strong>
-          <button onClick={() => requestPlayback()} type="button">
+          <button onClick={reportsYouTubePlayAction ? requestTrustedPlayback : () => requestPlayback()} type="button">
             {spanish ? "Activar reproducción" : "Start playback"}
           </button>
         </div>

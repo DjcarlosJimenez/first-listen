@@ -25,6 +25,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
+import { DjCarlosSnowfall } from "@/components/dj-carlos-snowfall";
 import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
@@ -200,6 +201,8 @@ export function DjCarlosTvPage({
     playAfterVideoGreeting,
     resumeVideoGreeting,
     skipVideoGreeting,
+    tryAutomaticVideoGreeting,
+    videoGreetingNeedsPlay,
     videoGreetingPaused,
     videoGreetingPlaying,
     waitForVideoGreetingPlay,
@@ -336,6 +339,10 @@ export function DjCarlosTvPage({
       setSnapshot(null);
       setPlayerVersion((version) => version + 1);
     });
+    if (videoGreetingPlaying) {
+      resumeVideoGreeting();
+      requestPlaybackRef.current?.();
+    }
   };
 
   const expandPlayer = (trigger: HTMLElement) => {
@@ -367,6 +374,15 @@ export function DjCarlosTvPage({
   const showPlayer = useCallback(() => {
     if (!fullscreen) playerFrameRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
   }, [fullscreen]);
+
+  useEffect(() => {
+    if (!officialSite || !firstPlayable) return;
+    if (tryAutomaticVideoGreeting(() => {
+      setStarted(true);
+      setAutoPlay(true);
+      setSnapshot(null);
+    })) showPlayer();
+  }, [firstPlayable, officialSite, showPlayer, tryAutomaticVideoGreeting]);
 
   const chooseCard = (card: TvCard, trigger: HTMLElement) => {
     if (card.action === "play") {
@@ -620,6 +636,7 @@ export function DjCarlosTvPage({
 
   return (
     <main className={styles.tvRoot} data-tv-season={season} data-tv-snow={season === "navidad" && snow ? "true" : undefined}>
+      {officialSite && season === "navidad" && snow && <DjCarlosSnowfall tv />}
       <header className={styles.topbar}>
         <div className={styles.brandLine}>
           <strong>DJ Carlos Jiménez</strong>
@@ -635,7 +652,7 @@ export function DjCarlosTvPage({
               {canSaveFavorite && (
                 <button aria-controls="tv-favorite-help" aria-expanded={favoriteHelpOpen} data-tv-focus="true"
                   onClick={() => setFavoriteHelpOpen((open) => !open)} type="button">
-                  <Bookmark size={20} aria-hidden="true" /> Guardar en Favoritos
+                  <Bookmark size={20} aria-hidden="true" /> Cómo guardar en Favoritos
                 </button>
               )}
               <Link data-tv-focus="true" href="/DJCarlosJimenez" prefetch={false}><ArrowLeft size={20} /> Página web</Link>
@@ -645,7 +662,7 @@ export function DjCarlosTvPage({
 
       {canSaveFavorite && favoriteHelpOpen && (
         <p className={styles.favoriteHelp} id="tv-favorite-help" role="status">
-          En LG, abre el menú <b>⋯</b> del navegador y elige <b>Añadir a Favoritos</b>. Después podrás abrir esta página desde Favoritos.
+          En LG, abre el menú <b>⋯</b> del navegador y elige <b>Añadir a Favoritos</b>. Podrás abrir esta página desde Favoritos. La instalación en Inicio se hace desde LG Content Store cuando la app está disponible.
         </p>
       )}
 
@@ -676,7 +693,7 @@ export function DjCarlosTvPage({
                 <span key={index} style={{ color: CHRISTMAS_LIGHTS[index % CHRISTMAS_LIGHTS.length] }} />
               ))}
             </div>
-            {snow && <div className={styles.snow} />}
+            {snow && !officialSite && <div className={styles.snow} />}
           </div>
         )}
         <div className={styles.heroCopy}>
@@ -761,7 +778,7 @@ export function DjCarlosTvPage({
               }} type="button">Omitir saludo</button>
             )}
             <button aria-label="Anterior" data-tv-focus="true" onClick={() => jump(-1)} type="button"><SkipBack fill="currentColor" size={24} /></button>
-            <button className={styles.primaryControl} data-tv-focus="true" onClick={play} type="button"><Play fill="currentColor" size={25} /> Reproducir</button>
+            <button className={styles.primaryControl} data-tv-focus="true" onClick={play} type="button"><Play fill="currentColor" size={25} /> {videoGreetingPlaying && (videoGreetingNeedsPlay || videoGreetingPaused) ? "Reproducir saludo" : "Reproducir"}</button>
             <button data-tv-focus="true" onClick={pause} type="button"><Pause fill="currentColor" size={23} /> Pausa</button>
             <button aria-label="Siguiente" data-tv-focus="true" onClick={() => jump(1)} type="button"><SkipForward fill="currentColor" size={24} /></button>
             <button className={continuous ? styles.controlActive : undefined} data-tv-focus="true" onClick={() => setContinuous((value) => !value)} type="button"><RotateCw size={22} /> Continua {continuous ? "Sí" : "No"}</button>

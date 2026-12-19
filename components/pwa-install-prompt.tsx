@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   createContext,
   type CSSProperties,
@@ -34,6 +35,7 @@ declare global {
 
 type PwaInstallContextValue = {
   androidDevice: boolean;
+  officialSmartTv: boolean;
   inAppBrowser: boolean;
   installPromptChecked: boolean;
   installed: boolean;
@@ -331,6 +333,7 @@ export function PwaInstallProvider({
     useState<ArtistInstallBrand | null>(null);
   const [installPromptChecked, setInstallPromptChecked] = useState(false);
   const [androidDevice, setAndroidDevice] = useState(false);
+  const [officialSmartTv, setOfficialSmartTv] = useState(false);
   const [inAppBrowser, setInAppBrowser] = useState(false);
   const [iosDevice, setIosDevice] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -343,6 +346,7 @@ export function PwaInstallProvider({
   const updateVersionRef = useRef<string | null>(null);
   const updateReminderTimerRef = useRef<number | null>(null);
   const artistPromptSuppressed = artistPreviewPage || artistAdminPage || artistTvPage ||
+    (officialSmartTv && !promptEvent) ||
     (dynamicArtistPage && !artistInstallBrand);
   // Installed artist apps need the same version notification as FirstListen.
   const updatePromptSuppressed = artistPreviewPage;
@@ -424,6 +428,7 @@ export function PwaInstallProvider({
     setInstalled(standalone);
     document.documentElement.dataset.pwaStandalone = String(standalone);
     setAndroidDevice(isAndroidDevice());
+    setOfficialSmartTv(isOfficialArtistInstallHost() && /web[o0]s|smart-tv|smarttv|tizen|netcast|hbbtv/i.test(navigator.userAgent));
     setInAppBrowser(isLikelyInAppBrowser());
     setIosDevice(isIosDevice());
     setIosSafari(isIosSafari());
@@ -527,7 +532,8 @@ export function PwaInstallProvider({
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
     }
     const media = window.matchMedia("(display-mode: standalone)");
-    media.addEventListener("change", onDisplayModeChange);
+    if (media.addEventListener) media.addEventListener("change", onDisplayModeChange);
+    else media.addListener?.(onDisplayModeChange);
 
     return () => {
       cancelled = true;
@@ -544,7 +550,8 @@ export function PwaInstallProvider({
       if (serviceWorkerSupported) {
         navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       }
-      media.removeEventListener("change", onDisplayModeChange);
+      if (media.removeEventListener) media.removeEventListener("change", onDisplayModeChange);
+      else media.removeListener?.(onDisplayModeChange);
       removeUpdateListener?.();
     };
   }, [checkForAppUpdate, clearUpdateReminder, showUpdateAvailable]);
@@ -688,6 +695,7 @@ export function PwaInstallProvider({
       iosDevice,
       iosSafari,
       nativePromptAvailable: Boolean(promptEvent),
+      officialSmartTv,
       refreshing,
       updateAvailable,
       requestInstall,
@@ -709,6 +717,7 @@ export function PwaInstallProvider({
       installing,
       iosDevice,
       iosSafari,
+      officialSmartTv,
       promptEvent,
       refreshApp,
       refreshing,
@@ -772,11 +781,20 @@ export function PwaInstallButton({
     installPromptChecked,
     installing,
     nativePromptAvailable,
+    officialSmartTv,
     requestInstall,
   } =
     usePwaInstall();
   const pathname = usePathname();
   if (installed) return null;
+  if (officialSmartTv && !nativePromptAvailable) {
+    return (
+      <Link aria-label="Versión Smart TV" className={className} href="/tv" onClick={onAfterRequest} prefetch={false}>
+        <Smartphone size={compact ? 15 : 16} aria-hidden="true" />
+        {!iconOnly && <span>Versión Smart TV</span>}
+      </Link>
+    );
+  }
 
   const spanish = locale === "es" || isDjCarlosExperience(pathname) || Boolean(artistInstallBrand);
   const manualInstallMode = installPromptChecked && !nativePromptAvailable;

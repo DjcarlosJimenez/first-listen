@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DjCarlosSnowfall } from "./dj-carlos-snowfall";
 import { DjCarlosGreetingEnabled } from "./use-dj-carlos-greeting";
 import type { DjCarlosSeason } from "@/lib/dj-carlos-seasonal";
 import styles from "./dj-carlos-season-preview.module.css";
@@ -32,13 +33,7 @@ export function DjCarlosSeasonSurface({
       data-dj-snow-active={snowActive || undefined}
     >
       {toolbar}
-      {snowActive && (
-        <div className={styles.snowfall} aria-hidden="true" data-dj-snow>
-          <div className={styles.nearSnow} />
-          <div className={styles.farSnow} />
-          <div className={styles.distantSnow} />
-        </div>
-      )}
+      {snowActive && <DjCarlosSnowfall />}
       <DjCarlosGreetingEnabled.Provider value={theme === "navidad" && greeting}>
         {children}
       </DjCarlosGreetingEnabled.Provider>

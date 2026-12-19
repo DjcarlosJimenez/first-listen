@@ -14,7 +14,7 @@ y la instalación con ADB. [Pruebas en Fire TV](https://developer.amazon.com/doc
 
 Abre la ruta oficial y elige **Guardar en Favoritos** para ver los pasos. En el navegador de LG abre el menú **Más** y elige **Añadir a Favoritos**. Cuando el navegador proporciona una solicitud de instalación PWA, el sitio muestra **Instalar DJ Carlos** y abre esa solicitud. [Navegador de LG](https://www.lg.com/sg/support/product-support/troubleshoot/help-library/cs-CT52001362-20153257222228/)
 
-La TV arranca el reproductor al elegir **Reproducir**. Si YouTube indica que el navegador bloqueó el arranque, la página ofrece reanudar con el mando y conserva el saludo. También se puede omitir el saludo. Con **Continua** activada, al terminar una pista se carga la siguiente en el mismo reproductor. [Eventos del reproductor de YouTube](https://developers.google.com/youtube/iframe_api_reference?hl=es-419)
+Durante la temporada se intenta iniciar el saludo al abrir la vista oficial de TV. Si YouTube bloquea el arranque o tarda en responder, la página conserva el saludo y ofrece **Reproducir saludo** para continuar con el mando. **Omitir saludo** lleva a la selección actual. Con **Continua** activada, al terminar una pista se carga la siguiente en el mismo reproductor. [Eventos del reproductor de YouTube](https://developers.google.com/youtube/iframe_api_reference?hl=es-419)
 
 ## Compilación y prueba en LG webOS
 

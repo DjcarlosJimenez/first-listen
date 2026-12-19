@@ -312,18 +312,46 @@
 }
 
 .snowfall {
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   mask-image: linear-gradient(180deg, #0009, #000 12% 93%, #000b);
-  overflow: clip;
+  overflow: hidden;
   pointer-events: none;
   position: fixed;
   z-index: 2;
 }
 
+.snowfall[data-dj-snow="tv"] {
+  mask-image: none;
+  opacity: .66;
+}
+
+.snowfall > .tvSnow {
+  animation: tvSnowDrift 20s linear infinite;
+  background-image:
+    radial-gradient(circle at 27px 34px, #effaff 0 1px, transparent 2px),
+    radial-gradient(circle at 99px 87px, #dff5ff 0 1.25px, transparent 2.5px);
+  background-size: 163px 114px;
+  top: -114px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+@keyframes tvSnowDrift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 114px, 0); }
+}
+
 .snowfall > div {
   animation: drift var(--speed) linear infinite;
   background-repeat: repeat;
-  inset: calc(-1 * var(--tile-height)) -24px 0;
+  top: calc(-1 * var(--tile-height));
+  right: -24px;
+  bottom: 0;
+  left: -24px;
   position: absolute;
 }
 
