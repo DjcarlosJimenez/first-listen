@@ -1,8 +1,6 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
-import { djCarlosSeasonImageMaxMb } from "@/lib/dj-carlos-seasonal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   DJ_CARLOS_PREVIEW_CLIP_MAX_MB,
@@ -423,29 +421,9 @@ export async function writeDjCarlosImageFile(
   }
 
   const isSeason = folder === "seasons";
-  let image = file;
-  if (isSeason) {
-    if (file.size > djCarlosSeasonImageMaxMb * 1024 * 1024) {
-      throw new Error(`La imagen de temporada debe pesar hasta ${djCarlosSeasonImageMaxMb} MB.`);
-    }
-    try {
-      const resize = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 24000000 })
-        .rotate()
-        .resize({ width: 840, height: 840, fit: "inside", withoutEnlargement: true });
-      const transparent = (await resize.metadata()).hasAlpha;
-      const bytes = await (transparent
-        ? resize.png({ palette: true, quality: 90, effort: 5 })
-        : resize.jpeg({ quality: 84, mozjpeg: true })
-      ).toBuffer();
-      image = new File([new Uint8Array(bytes)], file.name, { type: transparent ? "image/png" : "image/jpeg" });
-    } catch {
-      throw new Error("No se pudo leer la imagen de temporada. Prueba con otro JPG, PNG o WEBP.");
-    }
-  }
-
-  const extension = image.type === "image/png"
+  const extension = file.type === "image/png"
     ? "png"
-    : image.type === "image/webp"
+    : file.type === "image/webp"
       ? "webp"
       : "jpg";
   const supabase = await ensureDjCarlosAssetsBucket();
@@ -453,9 +431,9 @@ export async function writeDjCarlosImageFile(
   const path = `${folder}/image-${imageId}.${extension}`;
   const { error } = await supabase.storage
     .from(DJ_CARLOS_ASSETS_BUCKET)
-    .upload(path, image, {
+    .upload(path, file, {
       cacheControl: "31536000",
-      contentType: image.type,
+      contentType: file.type,
       upsert: !isSeason,
     });
 
