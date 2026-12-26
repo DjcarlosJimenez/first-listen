@@ -27,7 +27,8 @@ import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/pro
 import { usePwaInstall } from "@/components/pwa-install-prompt";
 import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
 import { DjCarlosSnowfall } from "@/components/dj-carlos-snowfall";
-import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
+import { useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
+import { djCarlosVideoGreeting } from "@/lib/dj-carlos-video-greeting";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import {
@@ -182,7 +183,6 @@ type TvWindow = Window & { firstListenTvRemote?: (key: string) => boolean };
 
 export function DjCarlosTvPage({
   config,
-  greetingEnabled = false,
   nativeApp = false,
   now,
   officialSite = false,
@@ -190,7 +190,6 @@ export function DjCarlosTvPage({
   appearance,
 }: {
   config: TvConfig;
-  greetingEnabled?: boolean;
   nativeApp?: boolean;
   now: number;
   officialSite?: boolean;
@@ -198,6 +197,8 @@ export function DjCarlosTvPage({
   appearance: DjCarlosSeasonAppearance;
 }) {
   const { snow } = appearance;
+  const videoGreeting = djCarlosVideoGreeting(season, (officialSite || nativeApp) &&
+    (season === "ano-nuevo" ? appearance.newYearGreeting : appearance.greeting), appearance.newYear);
   const {
     onVideoGreetingTelemetry,
     pauseVideoGreeting,
@@ -209,7 +210,7 @@ export function DjCarlosTvPage({
     videoGreetingPaused,
     videoGreetingPlaying,
     waitForVideoGreetingPlay,
-  } = useDjCarlosVideoGreeting(greetingEnabled, officialSite ? TV_GREETING_START_TIMEOUT_MS : undefined);
+  } = useDjCarlosVideoGreeting(videoGreeting?.id, TV_GREETING_START_TIMEOUT_MS);
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [view, setView] = useState<TvView>("inicio");
@@ -379,13 +380,13 @@ export function DjCarlosTvPage({
   }, [fullscreen]);
 
   useEffect(() => {
-    if (!officialSite || !firstPlayable) return;
+    if (!firstPlayable || !videoGreeting) return;
     if (tryAutomaticVideoGreeting(() => {
       setStarted(true);
       setAutoPlay(true);
       setSnapshot(null);
     })) showPlayer();
-  }, [firstPlayable, officialSite, showPlayer, tryAutomaticVideoGreeting]);
+  }, [firstPlayable, showPlayer, tryAutomaticVideoGreeting, videoGreeting]);
 
   const chooseCard = (card: TvCard, trigger: HTMLElement) => {
     if (card.action === "play") {
@@ -497,8 +498,8 @@ export function DjCarlosTvPage({
     if (playbackNeedsAction && videoGreetingPlaying) waitForVideoGreetingPlay();
   }, [playbackNeedsAction, videoGreetingPlaying, waitForVideoGreetingPlay]);
 
-  const displayedTrack = videoGreetingPlaying
-    ? { ...DJ_CARLOS_CHRISTMAS_VIDEO, subtitle: "YouTube" }
+  const displayedTrack = videoGreetingPlaying && videoGreeting
+    ? { ...videoGreeting, subtitle: "YouTube" }
     : active;
   const playerVisible = started || videoGreetingPlaying;
 
@@ -731,7 +732,7 @@ export function DjCarlosTvPage({
           ref={playerRef}
         >
           <div className={styles.nowPlaying}>
-            <span>{playbackNeedsAction ? "LISTO PARA CONTINUAR" : snapshot?.playbackState === "paused" ? "EN PAUSA" : videoGreetingPlaying ? "SALUDO NAVIDEÑO" : active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
+            <span>{playbackNeedsAction ? "LISTO PARA CONTINUAR" : snapshot?.playbackState === "paused" ? "EN PAUSA" : videoGreetingPlaying ? videoGreeting?.label : active?.kind === "video" ? "VIDEO SELECCIONADO" : started ? "AHORA SUENA" : "SELECCIÓN ACTUAL"}</span>
             <strong>{displayedTrack?.title ?? "Elige una canción"}</strong>
             <small>{displayedTrack?.subtitle ?? "DJ Carlos Jimenez"}</small>
           </div>
@@ -752,7 +753,7 @@ export function DjCarlosTvPage({
                 link={displayedTrack.link}
                 locale="es"
                 onTelemetry={handlePlayerTelemetry}
-                onYouTubePlayActionNeeded={officialSite ? setPlaybackNeedsAction : undefined}
+                onYouTubePlayActionNeeded={officialSite || nativeApp ? setPlaybackNeedsAction : undefined}
                 onTrustedPlaybackRequestReady={(request) => { requestPlaybackRef.current = request; }}
                 platform={detectDjCarlosPlatform(displayedTrack.link)}
                 preserveAutoPlayOnProviderPause

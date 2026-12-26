@@ -10,7 +10,7 @@ import styles from "./dj-carlos-season-preview.module.css";
 export function DjCarlosSeasonSurface({
   theme,
   appearance,
-  greeting = appearance.greeting,
+  greeting = theme === "ano-nuevo" ? appearance.newYearGreeting : appearance.greeting,
   now = null,
   officialSite = false,
   toolbar,
@@ -37,7 +37,7 @@ export function DjCarlosSeasonSurface({
     >
       {toolbar}
       {snowActive && <DjCarlosSnowfall />}
-      <DjCarlosGreetingEnabled.Provider value={theme === "navidad" && greeting}>
+      <DjCarlosGreetingEnabled.Provider value={(theme === "navidad" || theme === "ano-nuevo") && greeting}>
         <DjCarlosSeasonContext.Provider value={{ theme, now, appearance }}>
           {children}
         </DjCarlosSeasonContext.Provider>

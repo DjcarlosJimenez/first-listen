@@ -67,7 +67,6 @@ export default async function DjCarlosTvRoute({
       })),
       updatedAt: config.updatedAt,
     }}
-    greetingEnabled={officialSite && season === "navidad" && config.seasonalAppearance.greeting}
     nativeApp={tvApp === "1"}
     now={now}
     officialSite={officialSite}

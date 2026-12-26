@@ -36,7 +36,8 @@ import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity"
 import { djCarlosSeasonLogo } from "@/lib/dj-carlos-seasonal";
 import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks, DjCarlosSeasonContext } from "./dj-carlos-new-year";
 import { DjCarlosGreetingEnabled, useDjCarlosGreeting } from "./use-dj-carlos-greeting";
-import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "./use-dj-carlos-video-greeting";
+import { useDjCarlosVideoGreeting } from "./use-dj-carlos-video-greeting";
+import { djCarlosVideoGreeting } from "@/lib/dj-carlos-video-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
 import platformStyles from "./dj-carlos-platform-links.module.css";
 import officialStyles from "./dj-carlos-official-ui.module.css";
@@ -413,6 +414,7 @@ export function DjCarlosArtistPage({
     waitingForFirstMusic,
   } = useDjCarlosGreeting(!officialSite && !isNewYear);
   const seasonGreetingEnabled = useContext(DjCarlosGreetingEnabled);
+  const videoGreeting = djCarlosVideoGreeting(theme, officialSite && seasonGreetingEnabled, appearance.newYear);
   const {
     awaitingVideoGreeting,
     cancelVideoGreeting,
@@ -426,7 +428,7 @@ export function DjCarlosArtistPage({
     waitForVideoGreetingPlay,
     videoGreetingPaused,
     videoGreetingPlaying,
-  } = useDjCarlosVideoGreeting(officialSite && seasonGreetingEnabled);
+  } = useDjCarlosVideoGreeting(videoGreeting?.id);
   const requestPlaybackRef = useRef<(() => void) | null>(null);
   const pendingCompilationPlaybackRef = useRef<string | null>(null);
   const lastAutoAdvanceKeyRef = useRef<string | null>(null);
@@ -1253,8 +1255,7 @@ export function DjCarlosArtistPage({
   }, [firstTrackId, firstTrackSection, playerPausedByUser, tryAutomaticGreeting, waitingForFirstMusic]);
 
   useEffect(() => {
-    if (!officialSite || !firstTrackId || playerPausedByUser ||
-        !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (!officialSite || !firstTrackId || playerPausedByUser) return;
 
     if (tryAutomaticVideoGreeting(() => {
       setSnapshot(null);
@@ -1621,7 +1622,7 @@ export function DjCarlosArtistPage({
 
   const awaitingMusic = awaitingVideoGreeting ||
     (waitingForFirstMusic && activeTrack?.section !== "official-video");
-  const displayedTrack = videoGreetingPlaying ? DJ_CARLOS_CHRISTMAS_VIDEO : activeTrack;
+  const displayedTrack = videoGreetingPlaying ? videoGreeting : activeTrack;
 
   return (
     <main className="djcx-page" data-dj-album-docked={(followAlbumPlayer && showDockedPlayer) || undefined}>
@@ -1678,7 +1679,7 @@ export function DjCarlosArtistPage({
               width={82}
             />
             <div>
-              <span>{greetingPlaying || videoGreetingPlaying ? "SALUDO NAVIDEÑO" : playbackLabel(snapshot)}</span>
+              <span>{videoGreetingPlaying ? videoGreeting?.label : greetingPlaying ? "Saludo navideño" : playbackLabel(snapshot)}</span>
               <strong>{displayedTrack?.title ?? "DJ Carlos Jimenez"}</strong>
               <small>{displayedTrack?.platform ?? "YouTube Music"}</small>
             </div>
@@ -1711,14 +1712,15 @@ export function DjCarlosArtistPage({
                 link={displayedTrack.link}
                 locale="es"
                 onTelemetry={videoGreetingPlaying ? onVideoGreetingTelemetry : handlePlayerTelemetry}
-                onYouTubePlayActionNeeded={officialSite && videoGreetingPlaying ? (needed) => {
-                  if (needed) waitForVideoGreetingPlay();
+                onYouTubePlayActionNeeded={videoGreeting ? (needed) => {
+                  if (needed && videoGreetingPlaying) waitForVideoGreetingPlay();
                 } : undefined}
                 onTrustedPlaybackRequestReady={(requestPlayback) => {
                   requestPlaybackRef.current = requestPlayback;
                 }}
                 platform={displayedTrack.platform}
                 preserveAutoPlayOnProviderPause
+                requireVisibleYouTubePlayback={Boolean(videoGreeting)}
                 songLoadedAt={config.updatedAt}
                 title={displayedTrack.title}
                 youtubePlaybackRevision={officialSite ? playerVersion : undefined}

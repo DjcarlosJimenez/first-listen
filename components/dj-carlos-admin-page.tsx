@@ -2606,6 +2606,12 @@ export function DjCarlosAdminPage({
                     onChange={(event) => updateSeasonalAppearance({ fireworks: event.target.checked })} />
                   Fuegos artificiales
                 </label>
+                <label className="djcx-admin-toggle">
+                  <input type="checkbox" checked={config.seasonalAppearance.newYearGreeting}
+                    disabled={config.seasonalAppearance.newYear !== 2027}
+                    onChange={(event) => updateSeasonalAppearance({ newYearGreeting: event.target.checked })} />
+                  Saludo de Año Nuevo 2027 antes de la música
+                </label>
               </>
             )}
             <label className={`djcx-file-control${uploadingSeasonImage ? " is-loading" : ""}`}>

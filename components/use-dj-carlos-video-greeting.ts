@@ -4,19 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { DJ_CARLOS_GREETING_SESSION_KEY } from "@/components/use-dj-carlos-greeting";
 
-export const DJ_CARLOS_CHRISTMAS_VIDEO = {
-  artist: "DJ Carlos Jimenez",
-  coverUrl: "https://i.ytimg.com/vi/dsYGH3dgoTE/mqdefault.jpg",
-  link: "https://www.youtube.com/watch?v=dsYGH3dgoTE",
-  platform: "YouTube",
-  title: "¡Feliz Navidad y Próspero Año Nuevo!",
-} as const;
-
 const START_TIMEOUT_MS = 8000;
-const PLAYBACK_TIMEOUT_MS = 45000;
+const STALL_TIMEOUT_MS = 45000;
 
 type PendingGreeting = {
   playMusic: () => void;
+  sessionKey: string;
+  position: number | null;
   started: boolean;
   awaitingStart: boolean;
   paused: boolean;
@@ -24,31 +18,34 @@ type PendingGreeting = {
   timer?: number;
 };
 
-let finishedInThisPage = false;
+const finishedInThisPage = new Set<string>();
 
-function hasFinishedGreeting() {
+function hasFinishedGreeting(sessionKey: string) {
   try {
-    return finishedInThisPage || window.sessionStorage.getItem(DJ_CARLOS_GREETING_SESSION_KEY) === "1";
+    return finishedInThisPage.has(sessionKey) || window.sessionStorage.getItem(sessionKey) === "1";
   } catch {
-    return finishedInThisPage;
+    return finishedInThisPage.has(sessionKey);
   }
 }
 
-function rememberGreeting() {
-  finishedInThisPage = true;
+function rememberGreeting(sessionKey: string) {
+  finishedInThisPage.add(sessionKey);
   try {
-    window.sessionStorage.setItem(DJ_CARLOS_GREETING_SESSION_KEY, "1");
+    window.sessionStorage.setItem(sessionKey, "1");
   } catch {
     // Fall back to the in-memory flag when storage is unavailable.
   }
 }
 
-export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = START_TIMEOUT_MS) {
+export function useDjCarlosVideoGreeting(videoId?: string, startTimeoutMs = START_TIMEOUT_MS) {
+  const sessionKey = videoId === "dsYGH3dgoTE"
+    ? DJ_CARLOS_GREETING_SESSION_KEY
+    : videoId ? `dj-carlos:video-intro:${videoId}:played` : null;
   const [musicRequested, setMusicRequested] = useState(false);
   const [videoGreetingPlaying, setVideoGreetingPlaying] = useState(false);
   const [videoGreetingPaused, setVideoGreetingPaused] = useState(false);
   const [videoGreetingNeedsPlay, setVideoGreetingNeedsPlay] = useState(false);
-  const triedAutomatic = useRef(false);
+  const triedAutomatic = useRef<string | null>(null);
   const pending = useRef<PendingGreeting | null>(null);
 
   const finish = useCallback((playMusic: boolean) => {
@@ -59,7 +56,7 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
     setVideoGreetingPlaying(false);
     setVideoGreetingPaused(false);
     setVideoGreetingNeedsPlay(false);
-    rememberGreeting();
+    rememberGreeting(greeting.sessionKey);
     setMusicRequested(true);
     if (playMusic) greeting.playMusic();
   }, []);
@@ -80,7 +77,7 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
 
   const waitForVideoGreetingPlay = useCallback(() => {
     const greeting = pending.current;
-    if (!greeting || greeting.paused) return;
+    if (!greeting || greeting.paused || (greeting.started && !greeting.awaitingStart)) return;
     window.clearTimeout(greeting.timer);
     greeting.timer = undefined;
     greeting.needsPlay = true;
@@ -99,9 +96,9 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
   }, [startTimeoutMs, waitForVideoGreetingPlay]);
 
   useEffect(() => {
-    if (!enabled) skipVideoGreeting();
-    else if (hasFinishedGreeting()) setMusicRequested(true);
-  }, [enabled, skipVideoGreeting]);
+    if (pending.current && pending.current.sessionKey !== sessionKey) skipVideoGreeting();
+    setMusicRequested(sessionKey !== null && hasFinishedGreeting(sessionKey));
+  }, [sessionKey, skipVideoGreeting]);
 
   useEffect(() => () => {
     if (pending.current) window.clearTimeout(pending.current.timer);
@@ -113,7 +110,7 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
       pending.current.playMusic = playMusic;
       return true;
     }
-    if (!enabled || hasFinishedGreeting()) {
+    if (!sessionKey || hasFinishedGreeting(sessionKey)) {
       setMusicRequested(true);
       playMusic();
       return false;
@@ -121,6 +118,8 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
 
     pending.current = {
       playMusic,
+      sessionKey,
+      position: null,
       started: false,
       awaitingStart: true,
       paused: false,
@@ -129,30 +128,36 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
     };
     setVideoGreetingPlaying(true);
     return true;
-  }, [enabled, startTimeoutMs, waitForVideoGreetingPlay]);
+  }, [sessionKey, startTimeoutMs, waitForVideoGreetingPlay]);
 
   const tryAutomaticVideoGreeting = useCallback((playMusic: () => void) => {
-    if (!enabled || triedAutomatic.current || pending.current || hasFinishedGreeting()) return false;
-    triedAutomatic.current = true;
+    if (!sessionKey || triedAutomatic.current === sessionKey || pending.current || hasFinishedGreeting(sessionKey)) return false;
+    triedAutomatic.current = sessionKey;
     return playAfterVideoGreeting(playMusic);
-  }, [enabled, playAfterVideoGreeting]);
+  }, [playAfterVideoGreeting, sessionKey]);
 
-  const onVideoGreetingTelemetry = useCallback(({ playbackState }: ProviderTelemetrySnapshot) => {
+  const onVideoGreetingTelemetry = useCallback(({ currentTime, playbackState }: ProviderTelemetrySnapshot) => {
     const greeting = pending.current;
     if (!greeting) return;
     if (playbackState === "playing") {
-      if (greeting.awaitingStart || greeting.paused || greeting.needsPlay) {
-        rememberGreeting();
+      const progressed = Number.isFinite(currentTime) &&
+        (greeting.position === null || Math.abs(currentTime - greeting.position) >= 0.25);
+      const starting = greeting.awaitingStart || greeting.needsPlay || (greeting.paused && progressed);
+      if (starting) {
+        rememberGreeting(greeting.sessionKey);
         greeting.started = true;
         greeting.awaitingStart = false;
         greeting.paused = false;
         greeting.needsPlay = false;
-        window.clearTimeout(greeting.timer);
-        greeting.timer = window.setTimeout(skipVideoGreeting, PLAYBACK_TIMEOUT_MS);
         setVideoGreetingPaused(false);
         setVideoGreetingNeedsPlay(false);
       }
-    } else if (playbackState === "paused" && greeting.started) {
+      if (!greeting.paused && (starting || progressed || greeting.timer === undefined)) {
+        greeting.position = currentTime;
+        window.clearTimeout(greeting.timer);
+        greeting.timer = window.setTimeout(skipVideoGreeting, STALL_TIMEOUT_MS);
+      }
+    } else if (playbackState === "paused" && greeting.started && !greeting.awaitingStart) {
       pauseVideoGreeting();
     } else if (!greeting.paused && (playbackState === "completed" || playbackState === "error")) {
       skipVideoGreeting();
@@ -160,7 +165,7 @@ export function useDjCarlosVideoGreeting(enabled: boolean, startTimeoutMs = STAR
   }, [pauseVideoGreeting, skipVideoGreeting]);
 
   return {
-    awaitingVideoGreeting: enabled && !musicRequested,
+    awaitingVideoGreeting: sessionKey !== null && !musicRequested,
     cancelVideoGreeting,
     onVideoGreetingTelemetry,
     pauseVideoGreeting,

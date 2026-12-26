@@ -14,6 +14,7 @@ export type DjCarlosSeasonAppearance = {
   art: Partial<Record<EditableDjCarlosSeason, string>>;
   fireworks: boolean;
   newYear: number;
+  newYearGreeting: boolean;
   snow: boolean;
   greeting: boolean;
   start: string;
@@ -25,6 +26,7 @@ export const defaultDjCarlosSeasonAppearance: DjCarlosSeasonAppearance = {
   art: {},
   fireworks: true,
   newYear: 2027,
+  newYearGreeting: true,
   snow: true,
   greeting: true,
   start: "2026-11-29",
@@ -121,6 +123,7 @@ export function normalizeDjCarlosSeasonAppearance(
     art: normalizeSeasonArt(stored.art ?? fallback.art),
     fireworks: typeof stored.fireworks === "boolean" ? stored.fireworks : fallback.fireworks,
     newYear: isDjCarlosNewYear(stored.newYear) ? stored.newYear : fallback.newYear,
+    newYearGreeting: typeof stored.newYearGreeting === "boolean" ? stored.newYearGreeting : fallback.newYearGreeting,
     snow: typeof stored.snow === "boolean" ? stored.snow : fallback.snow,
     greeting: typeof stored.greeting === "boolean" ? stored.greeting : fallback.greeting,
     start: cleanScheduleDate(stored.start, fallback.start),
