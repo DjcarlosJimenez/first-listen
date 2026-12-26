@@ -799,7 +799,7 @@
   background:
     radial-gradient(ellipse at 88% 6%, #71472565, transparent 56%),
     radial-gradient(ellipse at 12% 0, #17487c80, transparent 58%),
-    linear-gradient(135deg, #111d31, #0a1426 55%, #24170f);
+    var(--dj-new-year-hero-base, linear-gradient(135deg, #111d31, #0a1426 55%, #24170f));
 }
 
 .tvRoot[data-tv-season="ano-nuevo"] .hero::after {

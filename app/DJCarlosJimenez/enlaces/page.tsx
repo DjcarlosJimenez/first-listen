@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { ArtistLinkHubPage } from "@/components/artist-link-hub";
+import newYearStyles from "@/components/dj-carlos-new-year.module.css";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
 import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
@@ -56,6 +57,7 @@ export default async function DjCarlosLinksPage({
   const now = Date.now();
   const season = activeDjCarlosSeason(appearance, new Date(now));
   const isNewYear = officialSite && season === "ano-nuevo";
+  const fireworksActive = isNewYear && appearance.fireworks;
   const regularLogo = config.identity.logoUrl || DJ_CARLOS_LOGO_URL;
   const page = (
     <ArtistLinkHubPage
@@ -69,7 +71,8 @@ export default async function DjCarlosLinksPage({
       artistUrl={officialSite ? "/" : "/DJCarlosJimenez"}
       artistWebsiteBanner={officialSite ? "/artist/dj-carlos-jimenez/enlaces/pagina-oficial-v1.webp" : undefined}
       heroDecoration={officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
-      pageDecoration={isNewYear && appearance.fireworks ? <DjCarlosNewYearFireworks /> : undefined}
+      pageClassName={fireworksActive ? newYearStyles.fireworksSurface : undefined}
+      pageDecoration={fireworksActive ? <DjCarlosNewYearFireworks /> : undefined}
       heroNotice={isNewYear ? <DjCarlosNewYearCountdown now={now} year={appearance.newYear} /> : undefined}
       links={config.platformLinks}
       officialSite={officialSite}

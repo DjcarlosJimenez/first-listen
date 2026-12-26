@@ -58,10 +58,10 @@ export function DjCarlosNewYearCountdown({ now = null, year }: { now?: number | 
 }
 
 const fireworks = [
-  { x: "11%", y: "33vh", width: "154px", color: "#ffca73", drift: "26px", cycle: "7.2s", delay: "-1.2s" },
-  { x: "88%", y: "25vh", width: "170px", color: "#79defd", drift: "-22px", cycle: "7.2s", delay: "-4.8s" },
-  { x: "70%", y: "58vh", width: "125px", color: "#c3a0ff", drift: "15px", cycle: "7.2s", delay: "-3s" },
-  { x: "31%", y: "69vh", width: "132px", color: "#ffd899", drift: "-27px", cycle: "7.2s", delay: "-6.6s" },
+  { x: "44%", y: "40vh", width: "184px", color: "#ffcd7b", drift: "26px", cycle: "7.2s", delay: "-1.2s" },
+  { x: "73%", y: "48vh", width: "196px", color: "#82e6ff", drift: "-22px", cycle: "7.2s", delay: "-4.8s" },
+  { x: "24%", y: "64vh", width: "144px", color: "#c3a0ff", drift: "15px", cycle: "7.2s", delay: "-3s" },
+  { x: "88%", y: "27vh", width: "144px", color: "#ffd899", drift: "-27px", cycle: "7.2s", delay: "-6.6s" },
 ] as const;
 
 export function DjCarlosNewYearFireworks({ tv = false }: { tv?: boolean }) {

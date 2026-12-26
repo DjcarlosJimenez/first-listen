@@ -313,6 +313,7 @@ export function ArtistLinkHubPage({
   artistWebsiteBanner,
   heroDecoration,
   heroNotice,
+  pageClassName,
   pageDecoration,
   generalLogoUrl = artistLogoUrl,
   links,
@@ -326,18 +327,18 @@ export function ArtistLinkHubPage({
   artistWebsiteBanner?: string;
   heroDecoration?: ReactNode;
   heroNotice?: ReactNode;
+  pageClassName?: string;
   pageDecoration?: ReactNode;
   generalLogoUrl?: string;
   links: ArtistPlatformLinks;
   officialSite?: boolean;
 }) {
-  const style = {
-    "--artist-link-accent": accentColor,
-    isolation: pageDecoration ? "isolate" : undefined,
-  } as CSSProperties;
+  const style = accentColor
+    ? { "--artist-link-accent": accentColor } as CSSProperties
+    : undefined;
 
   return (
-    <main className="artist-link-page" style={style}>
+    <main className={pageClassName ? `artist-link-page ${pageClassName}` : "artist-link-page"} style={style}>
       {pageDecoration}
       <header className="artist-link-page-topbar">
         <Link href={artistUrl}><ArrowLeft size={17} /> Página del artista</Link>
