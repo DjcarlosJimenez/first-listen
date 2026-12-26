@@ -9,7 +9,15 @@
   padding: 9px 10px 10px;
   text-shadow: none;
 }
-.caption { margin: 0 0 7px; line-height: 1.25; }
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  margin: 0 0 7px;
+  line-height: 1.25;
+}
 .caption strong { display:block; color:#ffda91; font-size:.87rem; }
 .caption span { display:block; color:#c2d2e4; font-size:.7rem; margin-top:2px; }
 .units { display:flex; }
@@ -18,13 +26,41 @@
 .unit b { color:#fff0cd; font-size:clamp(1.1rem,3vw,1.66rem); line-height:1.12; font-variant-numeric:tabular-nums; }
 .unit span { color:#c2d2e4; font-size:.64rem; }
 .celebration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
   border-left:3px solid #ffd486;
   color:#ffe4a5 !important;
   font-weight:800;
   margin:10px 0 14px !important;
   padding-left:9px;
 }
+.motionControl {
+  padding: 5px 8px;
+  border: 1px solid #a6895b;
+  border-radius: 7px;
+  background: #172034;
+  color: #ffe0a9;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.motionControl:hover,
+.motionControl:focus {
+  background: #25314a;
+}
+
+.motionControl:focus-visible {
+  outline: 2px solid #ffd486;
+  outline-offset: 2px;
+}
+
 .fireworksSurface {
+  position: relative;
+  z-index: 0;
   isolation: isolate;
 }
 
@@ -41,9 +77,12 @@
 
 .firework {
   position: absolute;
-  left: var(--firework-x);
-  top: var(--firework-y);
 }
+
+.firework:nth-child(1) { left: 44%; top: 40vh; }
+.firework:nth-child(2) { left: 73%; top: 48vh; }
+.firework:nth-child(3) { left: 24%; top: 64vh; }
+.firework:nth-child(4) { left: 88%; top: 27vh; }
 
 .rocket {
   position: absolute;
@@ -52,21 +91,23 @@
   border-radius: 3px;
   background: linear-gradient(to bottom, #fff5e6, currentColor 28%, transparent);
   opacity: 0;
-  animation: launch var(--firework-cycle) linear var(--firework-delay) infinite;
+  animation: launch 7.2s linear infinite;
 }
 
 .burst {
   position: absolute;
-  width: var(--firework-size);
-  height: var(--firework-size);
-  opacity: 0;
-  animation: burst var(--firework-cycle) ease-out var(--firework-delay) infinite;
+  transform: translate(-50%, -50%) scale(.78);
+  opacity: .54;
+  animation: burst 7.2s ease-out infinite;
 }
 
 .burst::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: radial-gradient(circle, currentColor, transparent 57%);
   opacity: .14;
 }
@@ -114,7 +155,7 @@
 
 @keyframes launch {
   0% {
-    transform: translate(var(--firework-drift), calc(104vh - var(--firework-y))) rotate(7deg);
+    transform: translate(18px, 76vh) rotate(7deg);
     opacity: 0;
   }
   5% { opacity: .8; }
@@ -136,18 +177,35 @@
   .firework:nth-child(4) { display: none; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fireworksSurface {
-    --dj-new-year-hero-base: linear-gradient(135deg, #111d3178, #0a142644 55%, #24170f70);
-  }
+body .fireworksSurface:global(.djcx-page) :global(:is(.djcx-album-panel, .djcx-upcoming-card, .djcx-install-panel)) {
+  background: linear-gradient(147deg, #151d2bb8, #070c15a3 70%);
+}
 
-  body .fireworksSurface:global(.djcx-page) :global(:is(.djcx-album-panel, .djcx-upcoming-card, .djcx-install-panel)) {
-    background: linear-gradient(147deg, #151d2bb8, #070c15a3 70%);
-  }
+.fireworks[data-dj-fireworks-motion="still"] .rocket,
+.fireworks[data-dj-fireworks-motion="still"] .burst {
+  animation-name: none;
+}
+
+.fireworks[data-dj-fireworks-motion="still"] .firework:nth-child(n + 3) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fireworks { display: none; }
+  /* A visitor can opt in to this effect while the global reduced-motion styles stay active. */
+  .fireworks[data-dj-fireworks-motion="animated"] .rocket,
+  .fireworks[data-dj-fireworks-motion="animated"] .burst {
+    animation-duration: 7.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .fireworks[data-dj-fireworks-motion="system"] .rocket,
+  .fireworks[data-dj-fireworks-motion="system"] .burst {
+    animation-name: none;
+  }
+
+  .fireworks[data-dj-fireworks-motion="system"] .firework:nth-child(n + 3) {
+    display: none;
+  }
 }
 
 :global([data-tv-season="ano-nuevo"]) .caption strong {

@@ -1821,7 +1821,7 @@ export function DjCarlosArtistPage({
           </span>
           <h1>{isAlbumDetail ? album.title : officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}</h1>
           <p>{isAlbumDetail ? album.description : album.subtitle}</p>
-          {isNewYear && <DjCarlosNewYearCountdown now={now} year={appearance.newYear} />}
+          {isNewYear && <DjCarlosNewYearCountdown now={now} year={appearance.newYear} fireworks={fireworksActive} />}
           <div className="djcx-hero-actions">
             {!isAlbumDetail && officialSite && (
               <Link href="/tv" prefetch={false}><Video size={17} /> Smart TV</Link>

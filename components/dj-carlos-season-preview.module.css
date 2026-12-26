@@ -511,11 +511,19 @@
   background:
     radial-gradient(ellipse at 88% 6%, #71472565, transparent 56%),
     radial-gradient(ellipse at 12% 0, #17487c80, transparent 58%),
-    var(--dj-new-year-hero-base, linear-gradient(135deg, #111d31, #0a1426 55%, #24170f));
+    linear-gradient(135deg, #111d31, #0a1426 55%, #24170f);
   border-color: #b68442a3;
   isolation: isolate;
   overflow: hidden;
   position: relative;
+}
+
+.preview[data-dj-fireworks-active] :global(.djcx-hero),
+.preview[data-dj-fireworks-active] :global(.artist-link-page-hero) {
+  background:
+    radial-gradient(ellipse at 88% 6%, rgba(113, 71, 37, .40), transparent 56%),
+    radial-gradient(ellipse at 12% 0, rgba(23, 72, 124, .48), transparent 58%),
+    linear-gradient(135deg, rgba(17, 29, 49, .47), rgba(10, 20, 38, .27) 55%, rgba(36, 23, 15, .44));
 }
 
 .preview[data-dj-season="ano-nuevo"] :global(:is(.djcx-hero-copy, .djcx-identity-stage, .artist-link-page-copy, .artist-link-page-identity)) {

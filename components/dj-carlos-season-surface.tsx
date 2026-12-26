@@ -34,6 +34,7 @@ export function DjCarlosSeasonSurface({
       data-dj-season={theme}
       data-dj-season-preview={Boolean(toolbar) || undefined}
       data-dj-snow-active={snowActive || undefined}
+      data-dj-fireworks-active={(theme === "ano-nuevo" && appearance.fireworks) || undefined}
     >
       {toolbar}
       {snowActive && <DjCarlosSnowfall />}

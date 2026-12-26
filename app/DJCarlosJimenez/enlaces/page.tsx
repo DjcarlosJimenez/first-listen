@@ -73,7 +73,7 @@ export default async function DjCarlosLinksPage({
       heroDecoration={officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
       pageClassName={fireworksActive ? newYearStyles.fireworksSurface : undefined}
       pageDecoration={fireworksActive ? <DjCarlosNewYearFireworks /> : undefined}
-      heroNotice={isNewYear ? <DjCarlosNewYearCountdown now={now} year={appearance.newYear} /> : undefined}
+      heroNotice={isNewYear ? <DjCarlosNewYearCountdown now={now} year={appearance.newYear} fireworks={fireworksActive} /> : undefined}
       links={config.platformLinks}
       officialSite={officialSite}
     />

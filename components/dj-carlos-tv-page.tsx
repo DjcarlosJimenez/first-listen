@@ -25,7 +25,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
-import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
+import { DjCarlosFireworksControl, DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
 import { DjCarlosSnowfall } from "@/components/dj-carlos-snowfall";
 import { useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
 import { djCarlosVideoGreeting } from "@/lib/dj-carlos-video-greeting";
@@ -645,6 +645,7 @@ export function DjCarlosTvPage({
       className={fireworksActive ? `${styles.tvRoot} ${newYearStyles.fireworksSurface}` : styles.tvRoot}
       data-tv-season={season}
       data-tv-snow={season === "navidad" && snow ? "true" : undefined}
+      data-tv-fireworks={fireworksActive || undefined}
     >
       {fireworksActive && <DjCarlosNewYearFireworks tv />}
       {officialSite && season === "navidad" && snow && <DjCarlosSnowfall tv />}
@@ -783,6 +784,7 @@ export function DjCarlosTvPage({
             Presiona OK en Reproducir para continuar. También puedes usar ▶ dentro del video.
           </p>}
           <div className={styles.controls}>
+            {fireworksActive && <DjCarlosFireworksControl tv />}
             {videoGreetingPlaying && (
               <button className={styles.primaryControl} data-tv-focus="true" onClick={() => {
                 skipVideoGreeting();
