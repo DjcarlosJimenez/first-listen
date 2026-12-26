@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState, type CSSProperties } from "react";
 import { defaultDjCarlosSeasonAppearance, djCarlosNewYearRemaining, type DjCarlosSeason, type DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
 import styles from "./dj-carlos-new-year.module.css";
 
@@ -57,14 +57,36 @@ export function DjCarlosNewYearCountdown({ now = null, year }: { now?: number | 
   );
 }
 
+const fireworks = [
+  { x: "11%", y: "33vh", width: "154px", color: "#ffca73", drift: "26px", cycle: "7.2s", delay: "-1.2s" },
+  { x: "88%", y: "25vh", width: "170px", color: "#79defd", drift: "-22px", cycle: "7.2s", delay: "-4.8s" },
+  { x: "70%", y: "58vh", width: "125px", color: "#c3a0ff", drift: "15px", cycle: "7.2s", delay: "-3s" },
+  { x: "31%", y: "69vh", width: "132px", color: "#ffd899", drift: "-27px", cycle: "7.2s", delay: "-6.6s" },
+] as const;
+
 export function DjCarlosNewYearFireworks({ tv = false }: { tv?: boolean }) {
   return (
-    <div aria-hidden="true" className={styles.fireworks} data-dj-new-year-fireworks>
-      {Array.from({ length: tv ? 2 : 3 }, (_, burst) => (
-        <div className={styles.burst} key={burst}>
-          {Array.from({ length: 12 }, (_, ray) => (
-            <span className={styles.ray} key={ray} style={{ transform: `rotate(${ray * 30}deg)` }} />
-          ))}
+    <div aria-hidden="true" className={styles.fireworks} data-dj-new-year-fireworks={tv ? "tv" : "page"}>
+      {(tv ? fireworks.slice(0, 2) : fireworks).map(({ x, y, width, color, drift, cycle, delay }) => (
+        <div
+          className={styles.firework}
+          key={x}
+          style={{
+            "--firework-x": x,
+            "--firework-y": y,
+            "--firework-size": width,
+            "--firework-drift": drift,
+            "--firework-cycle": cycle,
+            "--firework-delay": delay,
+            color,
+          } as CSSProperties}
+        >
+          <div className={styles.rocket} />
+          <div className={styles.burst}>
+            {Array.from({ length: tv ? 8 : 12 }, (_, ray) => (
+              <span className={styles.ray} key={ray} style={{ transform: `rotate(${ray * (tv ? 45 : 30)}deg)` }} />
+            ))}
+          </div>
         </div>
       ))}
     </div>

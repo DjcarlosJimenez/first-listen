@@ -40,6 +40,7 @@ import { DjCarlosGreetingEnabled, useDjCarlosGreeting } from "./use-dj-carlos-gr
 import { useDjCarlosVideoGreeting } from "./use-dj-carlos-video-greeting";
 import { djCarlosVideoGreeting } from "@/lib/dj-carlos-video-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
+import newYearStyles from "./dj-carlos-new-year.module.css";
 import platformStyles from "./dj-carlos-platform-links.module.css";
 import officialStyles from "./dj-carlos-official-ui.module.css";
 import {
@@ -405,6 +406,7 @@ export function DjCarlosArtistPage({
 }) {
   const { theme, now, appearance } = useContext(DjCarlosSeasonContext);
   const isNewYear = theme === "ano-nuevo";
+  const fireworksActive = isNewYear && appearance.fireworks;
   const {
     cancelGreeting,
     greetingPlaying,
@@ -1626,7 +1628,11 @@ export function DjCarlosArtistPage({
   const displayedTrack = videoGreetingPlaying ? videoGreeting : activeTrack;
 
   return (
-    <main className="djcx-page" data-dj-album-docked={(followAlbumPlayer && showDockedPlayer) || undefined}>
+    <main
+      className={fireworksActive ? `djcx-page ${newYearStyles.fireworksSurface}` : "djcx-page"}
+      data-dj-album-docked={(followAlbumPlayer && showDockedPlayer) || undefined}
+    >
+      {fireworksActive && <DjCarlosNewYearFireworks />}
       {officialSite && isAlbumDetail && (
         <Link aria-label="Volver a la página principal de DJ Carlos" className={officialStyles.albumBack} href="/">
           <ArrowLeft size={19} aria-hidden="true" />
@@ -1809,7 +1815,6 @@ export function DjCarlosArtistPage({
 
       <section className="djcx-hero">
         {heroDecoration}
-        {isNewYear && appearance.fireworks && <DjCarlosNewYearFireworks />}
         <div className="djcx-hero-copy">
           <span className="djcx-eyebrow">
             <Sparkles size={14} /> Página oficial{officialSite && isAlbumDetail && ` · ${djCarlosCommercialIdentity.artist}`}

@@ -42,6 +42,7 @@ import {
 import { djCarlosSeasonLogo, type DjCarlosSeason, type DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
 import { dispatchWorkspaceV2PlaybackCommand } from "@/lib/workspace-v2";
 import styles from "@/app/DJCarlosJimenez/tv/tv.module.css";
+import newYearStyles from "./dj-carlos-new-year.module.css";
 
 type TvView = "inicio" | "albumes" | "canciones" | "top-ten" | "videos" | "listas";
 
@@ -197,6 +198,7 @@ export function DjCarlosTvPage({
   appearance: DjCarlosSeasonAppearance;
 }) {
   const { snow } = appearance;
+  const fireworksActive = season === "ano-nuevo" && appearance.fireworks;
   const videoGreeting = djCarlosVideoGreeting(season, (officialSite || nativeApp) &&
     (season === "ano-nuevo" ? appearance.newYearGreeting : appearance.greeting), appearance.newYear);
   const {
@@ -639,7 +641,12 @@ export function DjCarlosTvPage({
   }, [nativeApp]);
 
   return (
-    <main className={styles.tvRoot} data-tv-season={season} data-tv-snow={season === "navidad" && snow ? "true" : undefined}>
+    <main
+      className={fireworksActive ? `${styles.tvRoot} ${newYearStyles.fireworksSurface}` : styles.tvRoot}
+      data-tv-season={season}
+      data-tv-snow={season === "navidad" && snow ? "true" : undefined}
+    >
+      {fireworksActive && <DjCarlosNewYearFireworks tv />}
       {officialSite && season === "navidad" && snow && <DjCarlosSnowfall tv />}
       <header className={styles.topbar}>
         <div className={styles.brandLine}>
@@ -690,7 +697,6 @@ export function DjCarlosTvPage({
       </nav>
 
       <section className={styles.hero} aria-labelledby="tv-artist-title">
-        {season === "ano-nuevo" && appearance.fireworks && <DjCarlosNewYearFireworks tv />}
         {season === "navidad" && (
           <div className={styles.holidayDecor} aria-hidden="true">
             <div className={styles.holidayLights}>

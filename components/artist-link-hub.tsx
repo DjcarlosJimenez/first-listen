@@ -313,6 +313,7 @@ export function ArtistLinkHubPage({
   artistWebsiteBanner,
   heroDecoration,
   heroNotice,
+  pageDecoration,
   generalLogoUrl = artistLogoUrl,
   links,
   officialSite = false,
@@ -325,16 +326,19 @@ export function ArtistLinkHubPage({
   artistWebsiteBanner?: string;
   heroDecoration?: ReactNode;
   heroNotice?: ReactNode;
+  pageDecoration?: ReactNode;
   generalLogoUrl?: string;
   links: ArtistPlatformLinks;
   officialSite?: boolean;
 }) {
-  const style = accentColor
-    ? { "--artist-link-accent": accentColor } as CSSProperties
-    : undefined;
+  const style = {
+    "--artist-link-accent": accentColor,
+    isolation: pageDecoration ? "isolate" : undefined,
+  } as CSSProperties;
 
   return (
     <main className="artist-link-page" style={style}>
+      {pageDecoration}
       <header className="artist-link-page-topbar">
         <Link href={artistUrl}><ArrowLeft size={17} /> Página del artista</Link>
         <span>{officialSite ? artistName : "FIRST LISTEN"}</span>
