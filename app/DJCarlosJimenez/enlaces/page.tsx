@@ -67,6 +67,7 @@ export default async function DjCarlosLinksPage({
         config.identity.showPortrait ? config.identity.portraitUrl : undefined
       }
       artistUrl={officialSite ? "/" : "/DJCarlosJimenez"}
+      artistWebsiteBanner={officialSite ? "/artist/dj-carlos-jimenez/enlaces/pagina-oficial-v1.webp" : undefined}
       heroDecoration={isNewYear && appearance.fireworks ? <DjCarlosNewYearFireworks /> : officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
       heroNotice={isNewYear ? <DjCarlosNewYearCountdown now={now} year={appearance.newYear} /> : undefined}
       links={config.platformLinks}

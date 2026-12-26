@@ -1,5 +1,6 @@
 import {
   normalizeArtistPlatformLinks,
+  VERSE_WIDE_SOUND_URL,
   type ArtistPlatformLinks,
 } from "@/lib/artist-link-hub";
 import {
@@ -533,6 +534,7 @@ export const defaultDjCarlosPageConfig: DjCarlosPageConfig = {
   platformLinks: {
     youtube: "https://youtube.com/@djcarlosjimenezcompositor?si=pjvU6cB6AkYy36xM",
     youtubeMusic: "https://music.youtube.com/channel/UCzGw0GsXvnvHgCp5dOUIJIw?si=XyP3IMubJnDFlS2r",
+    verseWideSound: VERSE_WIDE_SOUND_URL,
     appleMusic: "https://music.apple.com/us/artist/dj-carlos-jimenez-compositor/1761938673?ls",
     spotify: "https://open.spotify.com/artist/6I8mij2fpadReXuHJqw2tL?si=9vq19pajRhKRsm0a5prmKw&utm_source=copy-link",
     amazonMusic: "https://music.amazon.com/artists/B0DCN4QB9K?ref=dm_sh_jTgdUyUvrRxHkjgsSq0Q8Ew9s",

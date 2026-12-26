@@ -2650,6 +2650,9 @@ export function DjCarlosAdminPage({
           <label>YouTube Music
             <input onChange={(event) => updatePlatformLink("youtubeMusic", event.target.value)} placeholder="https://music.youtube.com/..." value={config.platformLinks.youtubeMusic} />
           </label>
+          <label>VerseWideSound
+            <input onChange={(event) => updatePlatformLink("verseWideSound", event.target.value)} placeholder="https://versewidesound.com/" value={config.platformLinks.verseWideSound} />
+          </label>
           <label>Apple Music
             <input onChange={(event) => updatePlatformLink("appleMusic", event.target.value)} placeholder="https://music.apple.com/..." value={config.platformLinks.appleMusic} />
           </label>

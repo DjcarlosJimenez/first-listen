@@ -22,7 +22,8 @@ import {
   SiYoutubemusic,
 } from "react-icons/si";
 import type { CSSProperties, ReactNode } from "react";
-import type { ArtistPlatformLinks } from "@/lib/artist-link-hub";
+import { VERSE_WIDE_SOUND_ICON, type ArtistPlatformLinks } from "@/lib/artist-link-hub";
+import styles from "./artist-link-hub.module.css";
 
 type HubLink = {
   actionLabel: string;
@@ -32,6 +33,7 @@ type HubLink = {
   icon: ReactNode;
   label: string;
   verified?: boolean;
+  banner?: boolean;
 };
 
 function isHubLink(item: HubLink | null): item is HubLink {
@@ -39,13 +41,19 @@ function isHubLink(item: HubLink | null): item is HubLink {
 }
 
 function PlatformCard({ featured = false, item }: { featured?: boolean; item: HubLink }) {
+  const internalBannerLink = item.banner && item.href.startsWith("/");
   return (
     <a
-      className={featured ? "artist-link-card artist-link-card-featured" : "artist-link-card"}
+      className={[
+        "artist-link-card",
+        featured && "artist-link-card-featured",
+        item.banner && styles.banner,
+        item.brand === "versewidesound" && styles.verseWideSound,
+      ].filter(Boolean).join(" ")}
       data-platform={item.brand}
       href={item.href}
-      rel="noopener noreferrer external"
-      target="_blank"
+      rel={internalBannerLink ? undefined : "noopener noreferrer external"}
+      target={internalBannerLink ? undefined : "_blank"}
     >
       <span className="artist-link-card-icon">{item.icon}</span>
       <span className="artist-link-card-copy">
@@ -101,12 +109,14 @@ export function ArtistLinkHub({
   accentColor,
   artistLogoUrl,
   artistUrl,
+  artistWebsiteBanner,
   links,
   showFirstListen = true,
 }: {
   accentColor?: string;
   artistLogoUrl?: string;
   artistUrl: string;
+  artistWebsiteBanner?: string;
   links: ArtistPlatformLinks;
   showFirstListen?: boolean;
 }) {
@@ -129,6 +139,13 @@ export function ArtistLinkHub({
       href: links.youtubeMusic,
       icon: <SiYoutubemusic aria-hidden="true" />,
       label: "YouTube Music",
+    } : null,
+    links.verseWideSound ? {
+      actionLabel: "Escuchar",
+      brand: "versewidesound",
+      href: links.verseWideSound,
+      icon: <Image alt="" height={216} src={VERSE_WIDE_SOUND_ICON} unoptimized width={324} />,
+      label: "VerseWideSound",
     } : null,
     links.appleMusic ? {
       actionLabel: "Escuchar",
@@ -157,9 +174,12 @@ export function ArtistLinkHub({
     {
       actionLabel: "Abrir página",
       brand: "artist",
+      banner: Boolean(artistWebsiteBanner),
       description: "Álbumes, videos, adelantos exclusivos y nuevos proyectos.",
       href: artistUrl,
-      icon: artistLogoUrl ? (
+      icon: artistWebsiteBanner ? (
+        <Image alt="" height={312} src={artistWebsiteBanner} unoptimized width={936} />
+      ) : artistLogoUrl ? (
         <Image alt="" height={140} src={artistLogoUrl} unoptimized width={210} />
       ) : <Globe2 aria-hidden="true" />,
       label: "Página oficial",
@@ -290,6 +310,7 @@ export function ArtistLinkHubPage({
   artistName,
   artistPortraitUrl,
   artistUrl,
+  artistWebsiteBanner,
   heroDecoration,
   heroNotice,
   generalLogoUrl = artistLogoUrl,
@@ -301,6 +322,7 @@ export function ArtistLinkHubPage({
   artistName: string;
   artistPortraitUrl?: string;
   artistUrl: string;
+  artistWebsiteBanner?: string;
   heroDecoration?: ReactNode;
   heroNotice?: ReactNode;
   generalLogoUrl?: string;
@@ -353,6 +375,7 @@ export function ArtistLinkHubPage({
         accentColor={accentColor}
         artistLogoUrl={generalLogoUrl}
         artistUrl={artistUrl}
+        artistWebsiteBanner={artistWebsiteBanner}
         links={links}
         showFirstListen={!officialSite}
       />

@@ -33,6 +33,7 @@ import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/pro
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
+import { VERSE_WIDE_SOUND_ICON } from "@/lib/artist-link-hub";
 import { djCarlosSeasonLogo } from "@/lib/dj-carlos-seasonal";
 import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks, DjCarlosSeasonContext } from "./dj-carlos-new-year";
 import { DjCarlosGreetingEnabled, useDjCarlosGreeting } from "./use-dj-carlos-greeting";
@@ -1843,19 +1844,22 @@ export function DjCarlosArtistPage({
             <section aria-labelledby="dj-platform-links-title" className={platformStyles.panel}>
               <h2 id="dj-platform-links-title">Escúchame en tu plataforma favorita</h2>
               <div className={platformStyles.actions}>
-                <div aria-hidden="true" className={platformStyles.platforms}>
-                  {config.platformLinks.youtubeMusic && (
-                    <span title="YouTube Music"><SiYoutubemusic /> </span>
-                  )}
-                  {config.platformLinks.spotify && (
-                    <span title="Spotify"><SiSpotify /></span>
-                  )}
-                  {config.platformLinks.appleMusic && (
-                    <span title="Apple Music"><SiApplemusic /></span>
-                  )}
-                  {config.platformLinks.amazonMusic && (
-                    <span title="Amazon Music"><FaAmazon /></span>
-                  )}
+                <div className={platformStyles.platforms}>
+                  {[
+                    { name: "YouTube Music", href: config.platformLinks.youtubeMusic, icon: <SiYoutubemusic aria-hidden="true" /> },
+                    {
+                      name: "VerseWideSound",
+                      href: config.platformLinks.verseWideSound,
+                      icon: <Image alt="" height={54} src={VERSE_WIDE_SOUND_ICON} unoptimized width={81} />,
+                    },
+                    { name: "Spotify", href: config.platformLinks.spotify, icon: <SiSpotify aria-hidden="true" /> },
+                    { name: "Apple Music", href: config.platformLinks.appleMusic, icon: <SiApplemusic aria-hidden="true" /> },
+                    { name: "Amazon Music", href: config.platformLinks.amazonMusic, icon: <FaAmazon aria-hidden="true" /> },
+                  ].filter(({ href }) => href).map(({ name, href, icon }) => (
+                    <a aria-label={name} href={href} key={name} rel="noopener noreferrer" target="_blank" title={name}>
+                      {icon}
+                    </a>
+                  ))}
                 </div>
                 <Link href="/enlaces">
                   <Headphones size={17} aria-hidden="true" />
