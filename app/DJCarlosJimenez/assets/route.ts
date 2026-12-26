@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const folder = kind === "identity" ? "identity" : "covers";
+    const folder = kind === "season" ? "seasons" : kind === "identity" ? "identity" : "covers";
     const assetUrl = await writeDjCarlosImageFile(file, folder);
     return NextResponse.json({ assetUrl, coverUrl: assetUrl });
   } catch (error) {

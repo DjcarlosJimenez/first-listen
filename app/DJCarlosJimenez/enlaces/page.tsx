@@ -3,9 +3,10 @@ import { headers } from "next/headers";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
 import { ArtistLinkHubPage } from "@/components/artist-link-hub";
 import { DjCarlosChristmasSky } from "@/components/dj-carlos-christmas-sky";
+import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
 import { DjCarlosSeasonSurface } from "@/components/dj-carlos-season-surface";
 import { djCarlosPwaMetadataIcons, readDjCarlosPwaSeason } from "@/lib/dj-carlos-manifest";
-import { activeDjCarlosSeason } from "@/lib/dj-carlos-seasonal";
+import { activeDjCarlosSeason, djCarlosSeasonLogo } from "@/lib/dj-carlos-seasonal";
 import {
   DJ_CARLOS_LOGO_URL,
   normalizeDjCarlosPageConfig,
@@ -52,24 +53,29 @@ export default async function DjCarlosLinksPage({
 
   const officialSite = isDjCarlosOfficialHost(headerStore.get(PUBLIC_ARTIST_HOST_HEADER) ?? host);
   const appearance = config.seasonalAppearance;
-  const season = activeDjCarlosSeason(appearance);
+  const now = Date.now();
+  const season = activeDjCarlosSeason(appearance, new Date(now));
+  const isNewYear = officialSite && season === "ano-nuevo";
+  const regularLogo = config.identity.logoUrl || DJ_CARLOS_LOGO_URL;
   const page = (
     <ArtistLinkHubPage
       accentColor="#2ee8ff"
-      artistLogoUrl={config.identity.logoUrl || DJ_CARLOS_LOGO_URL}
+      artistLogoUrl={(officialSite && djCarlosSeasonLogo(season, appearance)) || regularLogo}
+      generalLogoUrl={regularLogo}
       artistName={officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}
       artistPortraitUrl={
         config.identity.showPortrait ? config.identity.portraitUrl : undefined
       }
       artistUrl={officialSite ? "/" : "/DJCarlosJimenez"}
-      heroDecoration={officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
+      heroDecoration={isNewYear && appearance.fireworks ? <DjCarlosNewYearFireworks /> : officialSite && season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
+      heroNotice={isNewYear ? <DjCarlosNewYearCountdown now={now} year={appearance.newYear} /> : undefined}
       links={config.platformLinks}
       officialSite={officialSite}
     />
   );
 
   return officialSite ? (
-    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={false} officialSite>
+    <DjCarlosSeasonSurface theme={season} appearance={appearance} greeting={false} officialSite>
       {page}
     </DjCarlosSeasonSurface>
   ) : page;

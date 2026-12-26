@@ -88,7 +88,8 @@ export default async function DjCarlosAlbumPage({
 
   const officialSite = isDjCarlosOfficialHost(host);
   const appearance = initialConfig.seasonalAppearance;
-  const season = officialSite ? activeDjCarlosSeason(appearance) : "original";
+  const now = Date.now();
+  const season = officialSite ? activeDjCarlosSeason(appearance, new Date(now)) : "original";
   const page = (
     <DjCarlosArtistPage
       heroDecoration={season === "navidad" ? <DjCarlosChristmasSky /> : undefined}
@@ -101,7 +102,7 @@ export default async function DjCarlosAlbumPage({
   );
 
   return (
-    <DjCarlosSeasonSurface theme={season} snow={appearance.snow} greeting={false} officialSite={officialSite}>
+    <DjCarlosSeasonSurface theme={season} appearance={appearance} greeting={false} now={now} officialSite={officialSite}>
       {page}
     </DjCarlosSeasonSurface>
   );

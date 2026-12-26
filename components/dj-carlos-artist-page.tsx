@@ -33,6 +33,8 @@ import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/pro
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
 import { djCarlosCommercialIdentity } from "@/lib/dj-carlos-commercial-identity";
+import { djCarlosSeasonLogo } from "@/lib/dj-carlos-seasonal";
+import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks, DjCarlosSeasonContext } from "./dj-carlos-new-year";
 import { DjCarlosGreetingEnabled, useDjCarlosGreeting } from "./use-dj-carlos-greeting";
 import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "./use-dj-carlos-video-greeting";
 import seasonStyles from "./dj-carlos-season-preview.module.css";
@@ -399,6 +401,8 @@ export function DjCarlosArtistPage({
   logoUrl: string;
   officialSite?: boolean;
 }) {
+  const { theme, now, appearance } = useContext(DjCarlosSeasonContext);
+  const isNewYear = theme === "ano-nuevo";
   const {
     cancelGreeting,
     greetingPlaying,
@@ -407,7 +411,7 @@ export function DjCarlosArtistPage({
     skipGreeting,
     tryAutomaticGreeting,
     waitingForFirstMusic,
-  } = useDjCarlosGreeting(!officialSite);
+  } = useDjCarlosGreeting(!officialSite && !isNewYear);
   const seasonGreetingEnabled = useContext(DjCarlosGreetingEnabled);
   const {
     awaitingVideoGreeting,
@@ -1802,12 +1806,14 @@ export function DjCarlosArtistPage({
 
       <section className="djcx-hero">
         {heroDecoration}
+        {isNewYear && appearance.fireworks && <DjCarlosNewYearFireworks />}
         <div className="djcx-hero-copy">
           <span className="djcx-eyebrow">
             <Sparkles size={14} /> Página oficial{officialSite && isAlbumDetail && ` · ${djCarlosCommercialIdentity.artist}`}
           </span>
           <h1>{isAlbumDetail ? album.title : officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jimenez"}</h1>
           <p>{isAlbumDetail ? album.description : album.subtitle}</p>
+          {isNewYear && <DjCarlosNewYearCountdown now={now} year={appearance.newYear} />}
           <div className="djcx-hero-actions">
             {!isAlbumDetail && officialSite && (
               <Link href="/tv" prefetch={false}><Video size={17} /> Smart TV</Link>
@@ -1866,7 +1872,7 @@ export function DjCarlosArtistPage({
               fill
               priority
               sizes="(max-width: 900px) 82vw, 460px"
-              src={artistLogoUrl}
+              src={djCarlosSeasonLogo(theme, appearance) ?? artistLogoUrl}
               unoptimized
             />
             {officialSite && <DjCarlosLogoTrademark />}

@@ -23,6 +23,15 @@ function djCarlosIconUrls(season: DjCarlosSeason) {
       maskable512: christmasIconBase + "/pwa-maskable-512-v1.png",
     };
   }
+  if (season === "ano-nuevo") {
+    const base = "/artist/dj-carlos-jimenez/ano-nuevo";
+    return {
+      icon192: base + "/icon-2027-192-v1.png",
+      icon512: base + "/icon-2027-512-v1.png",
+      maskable192: base + "/maskable-2027-192-v1.png",
+      maskable512: base + "/maskable-2027-512-v1.png",
+    };
+  }
   return {
     icon192: DJ_CARLOS_ICON_192_URL,
     icon512: DJ_CARLOS_ICON_512_URL,

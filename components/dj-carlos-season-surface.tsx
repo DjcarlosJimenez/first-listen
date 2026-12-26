@@ -1,27 +1,30 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DjCarlosSeasonContext } from "./dj-carlos-new-year";
 import { DjCarlosSnowfall } from "./dj-carlos-snowfall";
 import { DjCarlosGreetingEnabled } from "./use-dj-carlos-greeting";
-import type { DjCarlosSeason } from "@/lib/dj-carlos-seasonal";
+import type { DjCarlosSeason, DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
 import styles from "./dj-carlos-season-preview.module.css";
 
 export function DjCarlosSeasonSurface({
   theme,
-  snow,
-  greeting,
+  appearance,
+  greeting = appearance.greeting,
+  now = null,
   officialSite = false,
   toolbar,
   children,
 }: {
   theme: DjCarlosSeason;
-  snow: boolean;
-  greeting: boolean;
+  appearance: DjCarlosSeasonAppearance;
+  greeting?: boolean;
+  now?: number | null;
   officialSite?: boolean;
   toolbar?: ReactNode;
   children: ReactNode;
 }) {
-  const snowActive = theme === "navidad" && snow;
+  const snowActive = theme === "navidad" && appearance.snow;
   if (theme === "original" && !toolbar) return children;
 
   return (
@@ -35,7 +38,9 @@ export function DjCarlosSeasonSurface({
       {toolbar}
       {snowActive && <DjCarlosSnowfall />}
       <DjCarlosGreetingEnabled.Provider value={theme === "navidad" && greeting}>
-        {children}
+        <DjCarlosSeasonContext.Provider value={{ theme, now, appearance }}>
+          {children}
+        </DjCarlosSeasonContext.Provider>
       </DjCarlosGreetingEnabled.Provider>
     </div>
   );

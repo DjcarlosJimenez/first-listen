@@ -291,6 +291,8 @@ export function ArtistLinkHubPage({
   artistPortraitUrl,
   artistUrl,
   heroDecoration,
+  heroNotice,
+  generalLogoUrl = artistLogoUrl,
   links,
   officialSite = false,
 }: {
@@ -300,6 +302,8 @@ export function ArtistLinkHubPage({
   artistPortraitUrl?: string;
   artistUrl: string;
   heroDecoration?: ReactNode;
+  heroNotice?: ReactNode;
+  generalLogoUrl?: string;
   links: ArtistPlatformLinks;
   officialSite?: boolean;
 }) {
@@ -320,6 +324,7 @@ export function ArtistLinkHubPage({
           <span><Headphones size={15} /> CENTRO OFICIAL DE ENLACES</span>
           <h1 className={artistLogoUrl ? "artist-link-page-title-sr-only" : undefined}>{artistName}</h1>
           <p>{artistLogoUrl ? "Mis enlaces oficiales" : "Música, comunidad y plataformas oficiales en un solo lugar."}</p>
+          {heroNotice}
           <a className="artist-link-scroll-cue artist-link-scroll-cue-desktop" href="#enlaces-oficiales">
             <span>Desliza para ver todos mis enlaces</span>
             <ChevronsDown aria-hidden="true" size={22} />
@@ -346,7 +351,7 @@ export function ArtistLinkHubPage({
       </section>
       <ArtistLinkHub
         accentColor={accentColor}
-        artistLogoUrl={artistLogoUrl}
+        artistLogoUrl={generalLogoUrl}
         artistUrl={artistUrl}
         links={links}
         showFirstListen={!officialSite}

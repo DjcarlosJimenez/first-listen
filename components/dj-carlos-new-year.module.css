@@ -1,0 +1,76 @@
+.countdown {
+  border: 1px solid #9e743b;
+  border-left: 3px solid #ffd486;
+  border-radius: 12px;
+  background: #111829;
+  color: #f6fbff;
+  margin: 12px 0 14px;
+  max-width: 374px;
+  padding: 9px 10px 10px;
+  text-shadow: none;
+}
+.caption { margin: 0 0 7px; line-height: 1.25; }
+.caption strong { display:block; color:#ffda91; font-size:.87rem; }
+.caption span { display:block; color:#c2d2e4; font-size:.7rem; margin-top:2px; }
+.units { display:flex; }
+.unit { display:flex; flex:1 1 0; min-width:0; flex-direction:column; align-items:center; padding:4px 1px; }
+.unit + .unit { border-left:1px solid #42516a; }
+.unit b { color:#fff0cd; font-size:clamp(1.1rem,3vw,1.66rem); line-height:1.12; font-variant-numeric:tabular-nums; }
+.unit span { color:#c2d2e4; font-size:.64rem; }
+.celebration {
+  border-left:3px solid #ffd486;
+  color:#ffe4a5 !important;
+  font-weight:800;
+  margin:10px 0 14px !important;
+  padding-left:9px;
+}
+.fireworks {
+  position:absolute;
+  top:0; right:0; bottom:0; left:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.burst {
+  position:absolute;
+  width:128px; height:128px;
+  top:-36px; right:-19px;
+  color:#ffca72;
+  opacity:.5;
+  animation: unfold 2.1s ease-out .12s both;
+}
+.burst:nth-child(2) {
+  top:auto; right:auto; bottom:-53px; left:-27px;
+  color:#5ccfff;
+  animation-delay:.85s;
+}
+.burst:nth-child(3) {
+  top:-61px; right:39%;
+  opacity:.38;
+  animation-delay:.47s;
+}
+.ray { position:absolute; width:100%; height:100%; top:0; left:0; }
+.ray::after {
+  content:"";
+  position:absolute;
+  left:calc(50% - 1px); top:7px;
+  width:2px; height:33px;
+  color:inherit;
+  border-radius:3px;
+  background:linear-gradient(to bottom,transparent 0,currentColor 47%,transparent 100%);
+}
+@keyframes unfold {
+  0% { transform:scale(.3); opacity:0; }
+  66% { transform:scale(1.04); opacity:.65; }
+  100% { transform:scale(1); }
+}
+@media(max-width:580px) { .burst:nth-child(3) { display:none; } }
+@media(prefers-reduced-motion:reduce) { .burst { animation:none; } }
+
+:global([data-tv-season="ano-nuevo"]) .caption strong {
+  font-size: 1rem;
+}
+
+:global([data-tv-season="ano-nuevo"]) .caption span,
+:global([data-tv-season="ano-nuevo"]) .unit span {
+  font-size: .8rem;
+}

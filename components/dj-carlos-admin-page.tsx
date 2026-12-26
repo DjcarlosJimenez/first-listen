@@ -38,7 +38,18 @@ import {
   Video,
 } from "lucide-react";
 import { PwaInstallButton } from "@/components/pwa-install-prompt";
-import { djCarlosSeasons, isDjCarlosSeasonRangeValid, type DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
+import {
+  activeDjCarlosSeason,
+  djCarlosNewYearSchedule,
+  djCarlosSeasonImageMaxMb,
+  djCarlosSeasonLogo,
+  djCarlosSeasons,
+  isDjCarlosNewYear,
+  isDjCarlosSeasonRangeValid,
+  type DjCarlosSeason,
+  type DjCarlosSeasonAppearance,
+  type EditableDjCarlosSeason,
+} from "@/lib/dj-carlos-seasonal";
 import {
   validateArtistPlatformLinks,
   type ArtistPlatformLinkKey,
@@ -321,6 +332,11 @@ export function DjCarlosAdminPage({
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingPortrait, setUploadingPortrait] = useState(false);
+  const [editingSeason, setEditingSeason] = useState<EditableDjCarlosSeason>(() => {
+    const active = activeDjCarlosSeason(initialConfig.seasonalAppearance);
+    return active === "original" ? "ano-nuevo" : active;
+  });
+  const [uploadingSeasonImage, setUploadingSeasonImage] = useState(false);
   const [uploadingUpcomingCover, setUploadingUpcomingCover] = useState(false);
   const [uploadingCompilationCoverId, setUploadingCompilationCoverId] =
     useState("");
@@ -421,6 +437,7 @@ export function DjCarlosAdminPage({
 
   const albums = useMemo(() => albumsForConfig(config), [config]);
   const artistLogoUrl = config.identity.logoUrl || logoUrl;
+  const seasonPreviewLogo = djCarlosSeasonLogo(editingSeason, config.seasonalAppearance) ?? artistLogoUrl;
   const artistPortraitUrl = config.identity.portraitUrl;
   const selectedAlbum = useMemo(
     () =>
@@ -735,6 +752,36 @@ export function DjCarlosAdminPage({
       updatedAt: new Date().toISOString(),
     }));
     setStatus("Apariencia de temporada actualizada. Toca Guardar cambios.");
+  };
+
+  const chooseSeason = (theme: DjCarlosSeason) => {
+    if (theme !== "original") setEditingSeason(theme);
+    const schedule = theme === "ano-nuevo"
+      ? djCarlosNewYearSchedule(config.seasonalAppearance.newYear)
+      : { start: "", end: "" };
+    updateSeasonalAppearance({ theme, ...schedule });
+  };
+
+  const updateSeasonImage = (theme: EditableDjCarlosSeason, url?: string) => {
+    hasLocalChangesRef.current = true;
+    setConfig((current) => ({
+      ...current,
+      seasonalAppearance: {
+        ...current.seasonalAppearance,
+        art: { ...current.seasonalAppearance.art, [theme]: url },
+      },
+      updatedAt: new Date().toISOString(),
+    }));
+    setStatus("Imagen de temporada actualizada. Toca Guardar cambios.");
+  };
+
+  const updateNewYear = (year: number) => {
+    if (!isDjCarlosNewYear(year)) return;
+    const { seasonalAppearance } = config;
+    const previous = djCarlosNewYearSchedule(seasonalAppearance.newYear);
+    const hasStandardSchedule = seasonalAppearance.theme === "ano-nuevo" &&
+      seasonalAppearance.start === previous.start && seasonalAppearance.end === previous.end;
+    updateSeasonalAppearance({ newYear: year, ...(hasStandardSchedule ? djCarlosNewYearSchedule(year) : {}) });
   };
 
   const updatePlatformLink = (field: ArtistPlatformLinkKey, value: string) => {
@@ -2076,21 +2123,23 @@ export function DjCarlosAdminPage({
 
   const handleIdentityImageFile = async (
     event: ChangeEvent<HTMLInputElement>,
-    field: EditableIdentityField,
+    field: EditableIdentityField | EditableDjCarlosSeason,
   ) => {
+    const input = event.currentTarget;
     const file = event.target.files?.[0];
     if (!file) return;
-    const isLogo = field === "logoUrl";
-    const label = isLogo ? "logo" : "foto personal";
-    const setUploading = isLogo ? setUploadingLogo : setUploadingPortrait;
+    const isSeasonImage = field !== "logoUrl" && field !== "portraitUrl";
+    const label = isSeasonImage ? "imagen de temporada" : field === "logoUrl" ? "logo" : "foto personal";
+    const setUploading = isSeasonImage ? setUploadingSeasonImage : field === "logoUrl" ? setUploadingLogo : setUploadingPortrait;
+    const maxMb = isSeasonImage ? djCarlosSeasonImageMaxMb : DJ_CARLOS_COVER_MAX_MB;
     if (!file.type.startsWith("image/")) {
-      setStatus(`Selecciona una imagen para el ${label}.`);
-      event.target.value = "";
+      setStatus("Selecciona una imagen JPG, PNG o WEBP.");
+      input.value = "";
       return;
     }
-    if (file.size > DJ_CARLOS_COVER_MAX_BYTES) {
-      setStatus(`La imagen debe pesar menos de ${DJ_CARLOS_COVER_MAX_MB} MB.`);
-      event.target.value = "";
+    if (file.size > maxMb * 1024 * 1024) {
+      setStatus(`La imagen debe pesar hasta ${maxMb} MB.`);
+      input.value = "";
       return;
     }
 
@@ -2103,7 +2152,7 @@ export function DjCarlosAdminPage({
       setStatus(`Subiendo ${label}...`);
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("kind", "identity");
+      formData.append("kind", isSeasonImage ? "season" : "identity");
       const response = await fetch("/DJCarlosJimenez/assets", {
         body: formData,
         cache: "no-store",
@@ -2135,10 +2184,12 @@ export function DjCarlosAdminPage({
         );
       }
 
-      updateIdentity(field, assetUrl);
-      setStatus(
-        `${isLogo ? "Logo" : "Foto personal"} subido. Toca Guardar cambios para publicarlo.`,
-      );
+      if (isSeasonImage) {
+        updateSeasonImage(field, assetUrl);
+      } else {
+        updateIdentity(field, assetUrl);
+        setStatus("Imagen cargada. Toca Guardar cambios para publicarla.");
+      }
     } catch (error) {
       setStatus(
         error instanceof Error
@@ -2147,7 +2198,7 @@ export function DjCarlosAdminPage({
       );
     } finally {
       setUploading(false);
-      event.target.value = "";
+      input.value = "";
     }
   };
 
@@ -2164,6 +2215,11 @@ export function DjCarlosAdminPage({
     nextStatus = "Cambios publicados.",
     configOverride?: DjCarlosPageConfig,
   ) {
+    if (uploadingSeasonImage) {
+      setStatus("Espera a que termine de cargarse la imagen de temporada.");
+      return false;
+    }
+
     let sourceConfig = configOverride ?? config;
     if (!configOverride) {
       try {
@@ -2304,7 +2360,7 @@ export function DjCarlosAdminPage({
         <nav>
           <button
             className="djcx-admin-save"
-            disabled={saving}
+            disabled={saving || uploadingSeasonImage}
             onClick={() => void saveConfig()}
             type="button"
           >
@@ -2313,7 +2369,7 @@ export function DjCarlosAdminPage({
           </button>
           <button
             className="djcx-admin-save-view"
-            disabled={saving}
+            disabled={saving || uploadingSeasonImage}
             onClick={() => void saveAndViewPage()}
             type="button"
           >
@@ -2322,6 +2378,7 @@ export function DjCarlosAdminPage({
           <Link href="/DJCarlosJimenez">
             Ver pagina <ExternalLink size={15} />
           </Link>
+          <a href="#temporadas"><Sparkles size={15} /> Temporadas</a>
           <Link href="/DJCarlosJimenez/analytics">
             Estadisticas <BarChart3 size={15} />
           </Link>
@@ -2450,17 +2507,17 @@ export function DjCarlosAdminPage({
         </div>
       </section>
 
-      <section className="djcx-admin-panel" aria-labelledby="djcx-season-heading">
+      <section className="djcx-admin-panel" id="temporadas" aria-labelledby="djcx-season-heading">
         <div className="djcx-admin-panel-heading">
           <span id="djcx-season-heading"><Sparkles size={15} /> Apariencia de temporada</span>
-          <strong>Página principal del artista</strong>
+          <strong>Página oficial y Smart TV</strong>
         </div>
         <div className="djcx-admin-form-grid">
           <label>
-            Tema
+            Tema a publicar
             <select
               value={config.seasonalAppearance.theme}
-              onChange={(event) => updateSeasonalAppearance({ theme: event.target.value as DjCarlosSeasonAppearance["theme"] })}
+              onChange={(event) => chooseSeason(event.target.value as DjCarlosSeason)}
             >
               {Object.entries(djCarlosSeasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
@@ -2508,9 +2565,66 @@ export function DjCarlosAdminPage({
         </div>
         {config.seasonalAppearance.theme !== "original" && (
           <p className="djcx-admin-panel-note">
-            El último día está incluido y las fechas usan la hora de Chicago. Deja ambas en blanco para mantener el tema activo.
+            Las fechas usan la hora de Chicago e incluyen el último día. Deja ambas en blanco para activarlo manualmente hasta que elijas otro tema.
           </p>
         )}
+        <div className="djcx-admin-identity-layout">
+          <article className="djcx-admin-identity-preview">
+            <div className="djcx-admin-identity-logo">
+              <Image alt={`Imagen para ${djCarlosSeasons[editingSeason]}`} fill sizes="220px" src={seasonPreviewLogo} unoptimized />
+            </div>
+            <p>{djCarlosSeasons[editingSeason]}</p>
+          </article>
+          <div className="djcx-admin-form-grid">
+            <label>
+              Personalizar tema
+              <select value={editingSeason} onChange={(event) => setEditingSeason(event.target.value as EditableDjCarlosSeason)}>
+                {Object.entries(djCarlosSeasons).filter(([value]) => value !== "original").map(([value, label]) =>
+                  <option key={value} value={value}>{label}</option>
+                )}
+              </select>
+            </label>
+            {editingSeason === "ano-nuevo" && (
+              <>
+                <label>
+                  Año del contador
+                  <input
+                    key={config.seasonalAppearance.newYear}
+                    type="number"
+                    min={2027}
+                    max={9999}
+                    defaultValue={config.seasonalAppearance.newYear}
+                    onBlur={(event) => {
+                      const year = event.currentTarget.valueAsNumber;
+                      if (isDjCarlosNewYear(year)) updateNewYear(year);
+                      else event.currentTarget.value = String(config.seasonalAppearance.newYear);
+                    }}
+                  />
+                </label>
+                <label className="djcx-admin-toggle">
+                  <input type="checkbox" checked={config.seasonalAppearance.fireworks}
+                    onChange={(event) => updateSeasonalAppearance({ fireworks: event.target.checked })} />
+                  Fuegos artificiales
+                </label>
+              </>
+            )}
+            <label className={`djcx-file-control${uploadingSeasonImage ? " is-loading" : ""}`}>
+              <ImagePlus size={17} />
+              {uploadingSeasonImage ? "Subiendo imagen..." : "Cargar imagen de temporada"}
+              <input accept="image/jpeg,image/png,image/webp" disabled={saving || uploadingSeasonImage}
+                onChange={(event) => void handleIdentityImageFile(event, editingSeason)} type="file" />
+            </label>
+            {config.seasonalAppearance.art[editingSeason] && (
+              <button className="djcx-admin-save-view" disabled={uploadingSeasonImage || saving}
+                onClick={() => updateSeasonImage(editingSeason)} type="button">
+                Restaurar imagen del tema
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="djcx-admin-panel-note">
+          JPG, PNG o WEBP de hasta {djCarlosSeasonImageMaxMb} MB. Puedes personalizar un tema antes de activarlo. Tus cambios se publican al tocar Guardar cambios.
+        </p>
       </section>
 
       <section className="djcx-admin-panel djcx-admin-links-panel">

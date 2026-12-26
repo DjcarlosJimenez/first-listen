@@ -25,6 +25,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ProviderPlayer, type ProviderTelemetrySnapshot } from "@/components/provider-player";
 import { usePwaInstall } from "@/components/pwa-install-prompt";
+import { DjCarlosNewYearCountdown, DjCarlosNewYearFireworks } from "@/components/dj-carlos-new-year";
 import { DjCarlosSnowfall } from "@/components/dj-carlos-snowfall";
 import { DJ_CARLOS_CHRISTMAS_VIDEO, useDjCarlosVideoGreeting } from "@/components/use-dj-carlos-video-greeting";
 import { DjCarlosLogoTrademark, DjCarlosRightsNotice } from "@/components/dj-carlos-commercial-brand";
@@ -37,7 +38,7 @@ import {
   type DjCarlosPageConfig,
   type DjCarlosTrack,
 } from "@/lib/dj-carlos-page";
-import type { DjCarlosSeason } from "@/lib/dj-carlos-seasonal";
+import { djCarlosSeasonLogo, type DjCarlosSeason, type DjCarlosSeasonAppearance } from "@/lib/dj-carlos-seasonal";
 import { dispatchWorkspaceV2PlaybackCommand } from "@/lib/workspace-v2";
 import styles from "@/app/DJCarlosJimenez/tv/tv.module.css";
 
@@ -81,7 +82,6 @@ type TvConfig = Pick<DjCarlosPageConfig, "album" | "albums" | "primaryPlayback" 
 const CHANNEL = "dj-carlos-tv";
 const PAGE_SIZE = 8;
 const TV_GREETING_START_TIMEOUT_MS = 15_000;
-const CHRISTMAS_LOGO = "/artist/dj-carlos-jimenez/navidad/logo-trineo-tv-v1.webp";
 const CHRISTMAS_LIGHTS = ["#ffc876", "#ff788d", "#81eeed", "#a6dcff"];
 
 function tvArtwork(src: string) {
@@ -184,17 +184,20 @@ export function DjCarlosTvPage({
   config,
   greetingEnabled = false,
   nativeApp = false,
+  now,
   officialSite = false,
   season,
-  snow,
+  appearance,
 }: {
   config: TvConfig;
   greetingEnabled?: boolean;
   nativeApp?: boolean;
+  now: number;
   officialSite?: boolean;
   season: DjCarlosSeason;
-  snow: boolean;
+  appearance: DjCarlosSeasonAppearance;
 }) {
+  const { snow } = appearance;
   const {
     onVideoGreetingTelemetry,
     pauseVideoGreeting,
@@ -686,6 +689,7 @@ export function DjCarlosTvPage({
       </nav>
 
       <section className={styles.hero} aria-labelledby="tv-artist-title">
+        {season === "ano-nuevo" && appearance.fireworks && <DjCarlosNewYearFireworks tv />}
         {season === "navidad" && (
           <div className={styles.holidayDecor} aria-hidden="true">
             <div className={styles.holidayLights}>
@@ -700,6 +704,7 @@ export function DjCarlosTvPage({
           <span className={styles.eyebrow}><Sparkles size={18} aria-hidden="true" /> Página oficial</span>
           <h1 id="tv-artist-title">{officialSite ? djCarlosCommercialIdentity.artist : "DJ Carlos Jiménez"}</h1>
           <p>Álbumes, canciones y videos oficiales en tu televisor.</p>
+          {season === "ano-nuevo" && <DjCarlosNewYearCountdown now={now} year={appearance.newYear} />}
           <button className={styles.heroPlay} data-tv-focus="true" disabled={!active} onClick={play} type="button">
             <Play fill="currentColor" size={20} aria-hidden="true" /> Reproducir selección
           </button>
@@ -711,7 +716,7 @@ export function DjCarlosTvPage({
             </div>
           )}
           <div className={styles.artistLogo}>
-            <Image alt={officialSite ? djCarlosCommercialIdentity.composer : "DJ Carlos Jimenez Compositor"} fill priority sizes="(max-width: 760px) 62vw, 430px" src={season === "navidad" ? CHRISTMAS_LOGO : tvArtwork(config.identity.logoUrl)} unoptimized />
+            <Image alt={officialSite ? djCarlosCommercialIdentity.composer : "DJ Carlos Jimenez Compositor"} fill priority sizes="(max-width: 760px) 62vw, 430px" src={djCarlosSeasonLogo(season, appearance, true) ?? tvArtwork(config.identity.logoUrl)} unoptimized />
             {officialSite && <DjCarlosLogoTrademark tv />}
           </div>
         </div>

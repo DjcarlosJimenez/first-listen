@@ -141,18 +141,6 @@
   box-shadow: 0 0 0 2px #253e59, 0 8px 32px #071223b3, inset 0 0 12px #b8e8ff40;
 }
 
-.preview[data-dj-season="navidad"] :global(:is(.djcx-logo-stage, .artist-link-page-logo) > img) {
-  visibility: hidden;
-}
-
-.preview[data-dj-season="navidad"] :global(:is(.djcx-logo-stage, .artist-link-page-logo))::after {
-  background: url("/artist/dj-carlos-jimenez/navidad/logo-trineo.webp") center / contain no-repeat;
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
 .preview[data-dj-season="navidad"] :global(.artist-link-page .artist-link-page-hero) {
   background:
     radial-gradient(ellipse at 24% 0, #25476b 0, transparent 58%),
@@ -517,4 +505,24 @@
 .greeting > button:focus-visible {
   outline: 2px solid #9bdbff;
   outline-offset: 2px;
+}
+
+.preview[data-dj-season="ano-nuevo"] :global(:is(.djcx-hero, .artist-link-page-hero)) {
+  background:
+    radial-gradient(ellipse at 88% 6%, #71472565, transparent 56%),
+    radial-gradient(ellipse at 12% 0, #17487c80, transparent 58%),
+    linear-gradient(135deg, #111d31, #0a1426 55%, #24170f);
+  border-color: #b68442a3;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+.preview[data-dj-season="ano-nuevo"] :global(:is(.djcx-hero-copy, .djcx-identity-stage, .artist-link-page-copy, .artist-link-page-identity)) {
+  position: relative;
+  z-index: 1;
+}
+
+.preview[data-dj-season="ano-nuevo"] :global(:is(.djcx-logo-stage, .artist-link-page-logo) > img) {
+  border-radius: 12px;
 }

@@ -7,15 +7,20 @@ import {
   djCarlosSeasons,
   seasonIsScheduledFor,
   type DjCarlosSeason,
+  type DjCarlosSeasonAppearance,
 } from "@/lib/dj-carlos-seasonal";
 import { DjCarlosSeasonSurface } from "./dj-carlos-season-surface";
 import styles from "./dj-carlos-season-preview.module.css";
 
 export function DjCarlosSeasonPreview({
   initialSeason,
+  appearance,
+  now,
   children,
 }: {
   initialSeason: DjCarlosSeason;
+  appearance: DjCarlosSeasonAppearance;
+  now: number;
   children: ReactNode;
 }) {
   const [season, setSeason] = useState(initialSeason);
@@ -42,7 +47,7 @@ export function DjCarlosSeasonPreview({
   const inSeason = !testSchedule || (!invalidDates && seasonIsScheduledFor(day, start, end));
   const active = inSeason ? season : "original";
   return (
-    <DjCarlosSeasonSurface theme={active} snow={snow} greeting={greeting} toolbar={
+    <DjCarlosSeasonSurface theme={active} appearance={{ ...appearance, snow, greeting }} now={now} toolbar={
       <aside className={styles.toolbar} aria-label="Controles de la vista previa de temporada">
         <details className={styles.settings}>
           <summary>
